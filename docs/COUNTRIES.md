@@ -30,6 +30,7 @@ What a country does not say is taken from `default`.
 | `source` | where the distances are from; for the reader only | text |
 | `units` | what the signs count in | `metric`, `miles`, `miles-yards` |
 | `milestones` | what the kilometre posts count, used when the pack is made | `km`, `mi` |
+| `exits` | whether the number of an exit is its kilometre (then posts are worked out from it) or exits are just counted; used when the pack is made | `distance`, `counted` |
 | `warning` | the sign that warns | `diamond`, `triangle`, `yellow-triangle`, `black-triangle` |
 | `post` | the kilometre post | `home`, `white`, `green`, `blue`, `wide`, `british`, `indian`, `mile` |
 | `boards` | how far before an exit the signs stand, for each kind of road | see below |

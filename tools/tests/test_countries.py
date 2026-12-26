@@ -23,6 +23,18 @@ class Packs(unittest.TestCase):
         self.assertTrue({11, 12, 13, 14, 15, 16} <= {int(x[3]) for x in lines if x[0] == "K"})
         self.assertEqual(["B"], [x[3] for x in lines if x[0] == "G"])
 
+    def test_exits_that_are_only_counted(self):
+        self.assertFalse(countries.kilometres([(0, 1, False), (1.6, 2, False)]))
+        self.assertFalse(countries.kilometres([(n * 1.02, n, False) for n in range(9)]))
+        self.assertTrue(countries.kilometres([(0, 10, False), (7, 17, False)]))
+        self.assertTrue(countries.kilometres([(0, 3, True), (1.6, 4, False), (2, 5, True)]))
+
+    def test_only_what_lies_in_the_country(self):
+        pack = countries.Pack()
+        pack.add("G", (1.35, 103.8), "Singapore")
+        pack.add("G", (3.1, 101.7), "Kuala Lumpur")
+        self.assertEqual(["103_1"], list(countries.inside("sg", pack).cells))
+
 
 if __name__ == "__main__":
     unittest.main()

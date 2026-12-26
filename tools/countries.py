@@ -152,11 +152,18 @@ def milestone(code):
     return {"km": 1000, "mi": 1609.344}[own]
 
 
+def counted(code):
+    """Whether exits are numbered one after the other there, so that their numbers say nothing about kilometres."""
+    d = json.loads(SIGNS.read_text(encoding="utf-8"))
+    return {"distance": False, "counted": True}[d["countries"].get(code, {}).get("exits", d["default"]["exits"])]
+
+
 def check():
     rules = json.loads(SIGNS.read_text(encoding="utf-8"))
     assert all(re.fullmatch(r"[a-z]{2}", c) for c in rules["countries"]), "a country in roadsigns.json"
     for c in rules["countries"]:
         milestone(c)
+        counted(c)
     d = json.loads(INDEX.read_text(encoding="utf-8"))
     for c in d["countries"]:
         assert re.fullmatch(r"[a-z]{2}", c["id"]) and c["en"] and c["name"] and len(c["box"]) == 4, c
@@ -288,10 +295,19 @@ class Piece:
 FITS = 1.05  # kilometres by which numbers and road may differ: both ends are rounded
 
 
-def tolls(ways, nodes, unit=1000):
+def kilometres(marks):
+    """Whether numbers that fit the length of the road are kilometres. Two mapped posts prove it. Exits that are merely counted, 1, 2, 3, fit too where they
+    lie a kilometre apart: so numbers have to be left out between them, and the road has to be long enough."""
+    if sum(real for _, _, real in marks) >= 2:
+        return True
+    return abs(marks[-1][1] - marks[0][1]) >= 5 and any(abs(b[1] - a[1]) >= 2 for a, b in zip(marks, marks[1:]))
+
+
+def tolls(ways, nodes, unit=1000, only_posts=False):
     """Nobody maps every post. But in many countries the number of an exit is the kilometre at which it lies: then the road between two exits is as long as
     their numbers differ, and only where that is so the posts between them are put up. Real ones that are mapped count just the same.
-    unit: metres from one post to the next, a mile where exits are numbered in miles."""
+    unit: metres from one post to the next, a mile where exits are numbered in miles.
+    only_posts: the numbers of exits do not count."""
     pack = Pack()
     motorway = [w for w in ways if w.tags["highway"] == "motorway"]
     count = collections.Counter(n for w in motorway for n in w.nodes)
@@ -331,10 +347,10 @@ def tolls(ways, nodes, unit=1000):
                 t = n[2]
                 if t.get("highway") == "motorway_junction":
                     here.append((n, exit_name(t)))
-                    if re.fullmatch(r"\d+", ref(t)):
-                        marks.append((at / unit, int(ref(t))))
+                    if not only_posts and re.fullmatch(r"\d+", ref(t)):
+                        marks.append((at / unit, int(ref(t)), False))
                 elif t.get("highway") == "milestone" and re.fullmatch(r"\d+(\.\d+)?( ?km)?", t.get("distance", "")):  # many are mapped without their number
-                    marks.append((at / unit, float(t["distance"].replace("km", "")) * (1000 / unit if "km" in t["distance"] else 1)))
+                    marks.append((at / unit, float(t["distance"].replace("km", "")) * (1000 / unit if "km" in t["distance"] else 1), True))
             at += p.along[-1]
         for i, (n, name) in enumerate(here):
             names = []
@@ -357,6 +373,9 @@ def tolls(ways, nodes, unit=1000):
                 low, high, k = l, h, n
             if k == i or marks[k][0] - marks[i][0] < 1.5:
                 i += 1
+                continue
+            if not kilometres(marks[i:k + 1]):
+                i = k
                 continue
             c, a0, a1, g = (low + high) / 2, marks[i][0] - 2, marks[k][0] + 2, 0
             for p in way:
@@ -401,6 +420,23 @@ def tolls(ways, nodes, unit=1000):
 WITHIN = {"SA": "gcc-states", "HK": "hong-kong", "MO": "macau"}
 
 
+# Those that share an extract with others: only what lies in their own box is theirs.
+SHARED = set("MY SG BN QA AE OM BH KW SA HT DO PS IL SN GM".split())
+
+
+def inside(code, pack):
+    if code.upper() not in SHARED:
+        return pack
+    west, south, east, north = next(c["box"] for c in json.loads(INDEX.read_text(encoding="utf-8"))["countries"] if c["id"] == code.lower())
+    for name in list(pack.cells):
+        lines = {x for x in pack.cells[name] for p in [x.split("\t")] if west - .1 <= int(p[2]) / 1e6 <= east + .1 and south - .1 <= int(p[1]) / 1e6 <= north + .1}
+        if lines:
+            pack.cells[name] = lines
+        else:
+            del pack.cells[name]
+    return pack
+
+
 def where(code):
     """The smallest extract that has all of the country."""
     all = [f["properties"] for f in json.loads(get("https://download.geofabrik.de/index-v1-nogeom.json"))["features"]]
@@ -428,8 +464,9 @@ def main():
     ways, nodes = osm(a.osm) if a.osm else overpass(a.code)
     ways = [w for w in ways if w.tags.get("highway") and len(w.at) > 1]
     print(f"{len(ways)} roads, {len(nodes)} places")
-    signs(ways, nodes).write(a.out / f"{a.code.lower()}-signs.zip")
-    tolls(ways, nodes, milestone(a.code.lower())).write(a.out / f"{a.code.lower()}-tolls.zip")
+    code = a.code.lower()
+    inside(code, signs(ways, nodes)).write(a.out / f"{a.code.lower()}-signs.zip")
+    inside(code, tolls(ways, nodes, milestone(code), counted(code))).write(a.out / f"{a.code.lower()}-tolls.zip")
 
 
 if __name__ == "__main__":
