@@ -59,6 +59,8 @@ python tools/countries.py signs de --osm de.osm
 python tools/countries.py index
 ```
 
+Few kilometre posts are mapped in some countries, and where exits are only counted their numbers do not help. For Japan and Malaysia `tools/kilometres.json` says at which kilometre each exit lies, taken from the tables of Wikipedia (CC BY-SA 4.0). Posts are only put up where these numbers agree with the length of the road. `python tools/countries.py kilometres jp --osm jp.osm` fetches them anew and keeps what is written by hand: `off`, roads whose posts count on from another road and so differ from the table, by how their names begin; and `start`, what the posts of a road say where its table says 0.
+
 `python tools/countries.py check` tests the index. The format of the packs stands at the top of `tools/countries.py`.
 
 ## Something is wrong in my country

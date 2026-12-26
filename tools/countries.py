@@ -9,6 +9,8 @@
         From an .osm file (made with osmium, see .github/workflows/countries.yml), or without one from the public Overpass server: be sparing with that.
     python tools/countries.py where CC
         Prints where the extract of OpenStreetMap for this country lies (Geofabrik), for the workflow.
+    python tools/countries.py kilometres CC
+        tools/kilometres.json: at which kilometre each exit lies, from the tables of Wikipedia; for countries where few posts are mapped.
     python tools/countries.py check
         For CI: is the index in order?
 
@@ -29,6 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "catalog" / "countries" / "index.json"
+EXITS = ROOT / "tools" / "kilometres.json"
 SIGNS = INDEX.parent / "roadsigns.json"  # the signs of each country, edited by hand: see docs/COUNTRIES.md
 OUT = ROOT / "build" / "countries"
 SEGMENTS = "https://brouter.de/brouter/segments4/"
@@ -60,7 +63,8 @@ def get(url, data=None, tries=3):
             if n == tries - 1:
                 raise
             print(f"{e}, once more", file=sys.stderr)
-            time.sleep(30 * (n + 1))
+            wait = getattr(e, "headers", None) and e.headers.get("Retry-After", "")
+            time.sleep(min(int(wait), 600) + 1 if wait and wait.isdigit() else 30 * (n + 1))
 
 
 # ---- the list of countries
@@ -152,6 +156,14 @@ def milestone(code):
     return {"km": 1000, "mi": 1609.344}[own]
 
 
+def kilometre(code):
+    """Of each road, "" for any: at which kilometre its exits lie, by their names or numbers.
+    off: roads whose posts do not say what the table does, by how their names begin; start: what the posts of a road say where its table says 0."""
+    c = json.loads(EXITS.read_text(encoding="utf-8"))["countries"].get(code, {})
+    start, off = c.get("start", {}), tuple(c.get("off", []))
+    return {road: {e: round(km + start.get(road, 0), 2) for e, km in x.items()} for road, x in c.get("roads", {}).items() if not (off and road.startswith(off))}
+
+
 def counted(code):
     """Whether exits are numbered one after the other there, so that their numbers say nothing about kilometres."""
     d = json.loads(SIGNS.read_text(encoding="utf-8"))
@@ -164,6 +176,8 @@ def check():
     for c in rules["countries"]:
         milestone(c)
         counted(c)
+    for c in json.loads(EXITS.read_text(encoding="utf-8"))["countries"]:
+        assert all(isinstance(km, (int, float)) and 0 <= km < 3000 for road in kilometre(c).values() for km in road.values()), "kilometres of " + c
     d = json.loads(INDEX.read_text(encoding="utf-8"))
     for c in d["countries"]:
         assert re.fullmatch(r"[a-z]{2}", c["id"]) and c["en"] and c["name"] and len(c["box"]) == 4, c
@@ -284,15 +298,56 @@ def signs(ways, nodes):
 
 
 class Piece:
-    __slots__ = ("a", "b", "at", "along")
+    __slots__ = ("a", "b", "at", "along", "name", "posts")
 
-    def __init__(self, a, b, at):
-        self.a, self.b, self.at, self.along = a, b, at, [0]
+    def __init__(self, a, b, at, name):
+        self.a, self.b, self.at, self.along, self.name, self.posts = a, b, at, [0], name, []
         for p, q in zip(at, at[1:]):
             self.along.append(self.along[-1] + distance(p, q))
 
 
 FITS = 1.05  # kilometres by which numbers and road may differ: both ends are rounded
+
+
+def number(t):
+    """What a mapped post says, in kilometres if it says so, or None."""
+    d = t.get("distance", "")  # many are mapped without their number
+    return (float(d.replace("km", "")), "km" in d) if re.fullmatch(r"\d+(\.\d+)?( ?km)?", d) else None
+
+
+def beside(pieces, nodes):
+    """Most posts are mapped where they stand, beside the road: each is given to the motorways it stands at."""
+    side, grid = 20, collections.defaultdict(list)
+    for n, (lat, lon, t) in nodes.items():
+        if t.get("highway") == "milestone" and number(t):
+            grid[round(lat * 500), round(lon * 500)].append((n, (lat, lon)))
+    on = {p.a for p in pieces} | {p.b for p in pieces}
+    for p in pieces:
+        best = {}
+        for i in range(1, len(p.at)):
+            a, b = p.at[i - 1], p.at[i]
+            for y in range(round(min(a[0], b[0]) * 500) - 1, round(max(a[0], b[0]) * 500) + 2):
+                for x in range(round(min(a[1], b[1]) * 500) - 1, round(max(a[1], b[1]) * 500) + 2):
+                    for n, o in grid.get((y, x), ()):
+                        if n in on:
+                            continue
+                        long = p.along[i] - p.along[i - 1]
+                        t = math.radians(turned(bearing(a, b), bearing(a, o))) if o != a else 0
+                        along = min(max(distance(a, o) * math.cos(t), 0), long)
+                        s = along / long if long else 0
+                        off = distance(o, (a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s))
+                        if off <= side and off < best.get(n, (1e9,))[0]:
+                            best[n] = off, p.along[i - 1] + along
+        p.posts = sorted((along, n) for n, (_, along) in best.items())
+
+
+# What stands behind the name of an exit in some languages.
+KIND = re.compile(r"(スマート|ハイウェイオアシス)?(IC|ＩＣ|SIC|JCT|ＪＣＴ|インターチェンジ|ジャンクション|出入口|出口|入口)$")
+
+
+def plain(name):
+    name = re.sub(r"<.*?>|[(（].*?[)）]|\s", "", name)
+    return KIND.sub("", re.split(r"(?<=.)[/／・]", name)[0])
 
 
 def kilometres(marks):
@@ -303,11 +358,12 @@ def kilometres(marks):
     return abs(marks[-1][1] - marks[0][1]) >= 5 and any(abs(b[1] - a[1]) >= 2 for a, b in zip(marks, marks[1:]))
 
 
-def tolls(ways, nodes, unit=1000, only_posts=False):
+def tolls(ways, nodes, unit=1000, only_posts=False, exits_at={}):
     """Nobody maps every post. But in many countries the number of an exit is the kilometre at which it lies: then the road between two exits is as long as
     their numbers differ, and only where that is so the posts between them are put up. Real ones that are mapped count just the same.
     unit: metres from one post to the next, a mile where exits are numbered in miles.
-    only_posts: the numbers of exits do not count."""
+    only_posts: the numbers of exits do not count.
+    exits_at: what kilometre() knows."""
     pack = Pack()
     motorway = [w for w in ways if w.tags["highway"] == "motorway"]
     count = collections.Counter(n for w in motorway for n in w.nodes)
@@ -317,10 +373,22 @@ def tolls(ways, nodes, unit=1000, only_posts=False):
         first = 0
         for i in range(1, len(ids)):
             if i == len(ids) - 1 or count[ids[i]] > 1 or ids[i] in nodes:
-                p = Piece(ids[first], ids[i], at[first:i + 1])
+                p = Piece(ids[first], ids[i], at[first:i + 1], clean(w.tags.get("name")))
                 pieces.append(p)
                 starts_at[p.a].append(p)
                 first = i
+
+    beside(pieces, nodes)
+
+    def scaled(n):
+        km, said = number(n[2])
+        return km * (1000 / unit if said else 1)
+
+    def known(p, t):
+        for road, exit in ((p.name, plain(t.get("name", ""))), ("", ref(t))):
+            km = exits_at.get(road, {}).get(exit)
+            if km is not None:
+                return km
 
     def ahead(p):
         come, best, found = bearing(p.at[-2], p.at[-1]), 40, None
@@ -347,10 +415,13 @@ def tolls(ways, nodes, unit=1000, only_posts=False):
                 t = n[2]
                 if t.get("highway") == "motorway_junction":
                     here.append((n, exit_name(t)))
-                    if not only_posts and re.fullmatch(r"\d+", ref(t)):
+                    if known(p, t) is not None:
+                        marks.append((at / unit, known(p, t) * 1000 / unit, True))
+                    elif not only_posts and re.fullmatch(r"\d+", ref(t)):
                         marks.append((at / unit, int(ref(t)), False))
-                elif t.get("highway") == "milestone" and re.fullmatch(r"\d+(\.\d+)?( ?km)?", t.get("distance", "")):  # many are mapped without their number
-                    marks.append((at / unit, float(t["distance"].replace("km", "")) * (1000 / unit if "km" in t["distance"] else 1), True))
+                elif t.get("highway") == "milestone" and number(t):
+                    marks.append((at / unit, scaled(n), True))
+            marks += [((at + along) / unit, scaled(nodes[n]), True) for along, n in p.posts]
             at += p.along[-1]
         for i, (n, name) in enumerate(here):
             names = []
@@ -420,6 +491,71 @@ def tolls(ways, nodes, unit=1000, only_posts=False):
 WITHIN = {"SA": "gcc-states", "HK": "hong-kong", "MO": "macau"}
 
 
+def wikipedia(lang, **more):
+    d = {"format": "json", "formatversion": 2, "action": "query", "redirects": 1, "prop": "revisions", "rvprop": "content", "rvslots": "main", **more}
+    pages, was = {}, collections.defaultdict(set)  # was: under which names a page was asked for
+    while True:
+        r = json.loads(get(f"https://{lang}.wikipedia.org/w/api.php", urllib.parse.urlencode(d).encode()))
+        for p in r.get("query", {}).get("pages", []):
+            if p.get("revisions"):
+                pages[p["title"]] = p["revisions"][0]["slots"]["main"]["content"]
+        for x in r.get("query", {}).get("redirects", []):
+            was[x["to"]].add(x["from"])
+        if "continue" not in r:
+            return pages, was
+        d.update(r["continue"])
+        time.sleep(5)
+
+
+def japan(names):
+    roads = {}
+    for i in range(0, len(names), 15):
+        time.sleep(3)
+        pages, was = wikipedia("ja", titles="|".join(names[i:i + 15]))
+        for title, text in pages.items():
+            exits, far = {}, -1
+            for table in re.findall(r"\{\|.*?\n\|\}", text, re.S):
+                if "起点" not in table and "から" not in table:
+                    continue
+                here = {}
+                for row in re.split(r"\n\|-", table):
+                    name = re.search(r"\[\[(?:[^\]|]*\|)?([^\]|]*(?:IC|JCT|出入口|出口|入口))(?:<[^>]*>)?\]\]", row)
+                    km = re.search(r"\n[|!](?:[^|\n\[]*\|)?\s*(\d+\.\d+)\s*(?=\n|\||$|<|\{)", row[name.end():]) if name else None
+                    if km and plain(name[1]):
+                        here.setdefault(plain(name[1]), float(km[1]))
+                if here and min(here.values()) >= far:  # a table that goes on where the last one ended, not one of a branch, which counts anew
+                    exits, far = {**here, **exits}, max(here.values())
+            if exits:
+                roads.update({name: exits for name in was[title] | {title} & set(names)})
+    return roads
+
+
+def malaysia(names):
+    pages, _ = wikipedia("en", generator="embeddedin", geititle="Template:MAL-junction list legend", geilimit=50, geinamespace=0)
+    found = collections.defaultdict(set)
+    for text in pages.values():
+        for km, exit in re.findall(r"\{\{MYSint\|[^\n]*?\|km=\s*(\d+(?:\.\d+)?)\s*\|exit=\s*(\w+)", text) + re.findall(r"\n\|[^\n|]*\|\s*(\d+\.\d+)\s*\n!\s*style=\"background[^|\n]*\|\s*(\d\w*)\s*\n", text):
+            found[exit].add(float(km))
+    return {"": {e: min(k) for e, k in found.items() if max(k) - min(k) < 1}}  # not where two roads count differently
+
+
+def exits(code, ways):
+    """Asks Wikipedia for all motorways of the country."""
+    long = collections.Counter()
+    for w in ways:
+        if w.tags["highway"] == "motorway":
+            long[clean(w.tags.get("name"))] += sum(map(distance, w.at, w.at[1:]))
+    names = sorted(n for n, metres in long.items() if n and metres > 15000)  # both sides together
+    roads = {"jp": japan, "my": malaysia}[code](names)
+    d = json.loads(EXITS.read_text(encoding="utf-8")) if EXITS.exists() else {"format": 1, "countries": {}}
+    by_hand = {k: v for k, v in d["countries"].get(code, {}).items() if k in ("off", "start")}
+    d["countries"][code] = {**by_hand, "source": "Wikipedia, CC BY-SA 4.0", "updated": time.strftime("%Y-%m-%d"), "roads": {r: dict(sorted(e.items(), key=lambda x: x[1])) for r, e in sorted(roads.items())}}
+    text = json.dumps(d, ensure_ascii=False, indent=1)
+    text = re.sub(r'(?<=[\d.]),\n\s+(?=")', ", ", text)
+    EXITS.write_text(text + "\n", encoding="utf-8", newline="\n")
+    print(f"{len(roads)} roads, {sum(map(len, roads.values()))} exits")
+
+
 # Those that share an extract with others: only what lies in their own box is theirs.
 SHARED = set("MY SG BN QA AE OM BH KW SA HT DO PS IL SN GM".split())
 
@@ -449,7 +585,7 @@ def where(code):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("what", choices=["index", "signs", "where", "check"])
+    a.add_argument("what", choices=["index", "signs", "kilometres", "where", "check"])
     a.add_argument("code", nargs="?")
     a.add_argument("--osm")
     a.add_argument("--out", type=Path, default=OUT)
@@ -463,10 +599,12 @@ def main():
         return index(a.out)
     ways, nodes = osm(a.osm) if a.osm else overpass(a.code)
     ways = [w for w in ways if w.tags.get("highway") and len(w.at) > 1]
+    if a.what == "kilometres":
+        return exits(a.code.lower(), ways)
     print(f"{len(ways)} roads, {len(nodes)} places")
     code = a.code.lower()
     inside(code, signs(ways, nodes)).write(a.out / f"{a.code.lower()}-signs.zip")
-    inside(code, tolls(ways, nodes, milestone(code), counted(code))).write(a.out / f"{a.code.lower()}-tolls.zip")
+    inside(code, tolls(ways, nodes, milestone(code), counted(code), kilometre(code))).write(a.out / f"{a.code.lower()}-tolls.zip")
 
 
 if __name__ == "__main__":

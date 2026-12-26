@@ -29,6 +29,18 @@ class Packs(unittest.TestCase):
         self.assertTrue(countries.kilometres([(0, 10, False), (7, 17, False)]))
         self.assertTrue(countries.kilometres([(0, 3, True), (1.6, 4, False), (2, 5, True)]))
 
+    def test_posts_beside_the_road_and_exits_from_a_table(self):
+        road = countries.Way({"highway": "motorway", "name": "X"}, [1, 2, 3], [(50, 8.5), (50.063, 8.5), (50.08, 8.5)])
+        exits = {1: (50, 8.5, {"highway": "motorway_junction", "ref": "1", "name": "A IC"}), 2: (50.063, 8.5, {"highway": "motorway_junction", "ref": "2", "name": "B IC"})}
+        posts = {8: (50.009, 8.5001, {"highway": "milestone", "distance": "31"}), 9: (50.054, 8.5001, {"highway": "milestone", "distance": "36"})}
+
+        def found(nodes, **more):
+            return {int(line.split("\t")[3]) for cell in countries.tolls([road], nodes, 1000, True, **more).cells.values() for line in cell if line[0] == "K"}
+        self.assertEqual(set(), found(exits))
+        self.assertTrue({31, 32, 33, 34, 35, 36} <= found({**exits, **posts}))
+        self.assertTrue({31, 32, 33, 34, 35, 36} <= found(exits, exits_at={"X": {"A": 30, "B": 37}}))
+        self.assertEqual(set(), found(exits, exits_at={"X": {"A": 30, "B": 90}}))  # the road is not that long
+
     def test_only_what_lies_in_the_country(self):
         pack = countries.Pack()
         pack.add("G", (1.35, 103.8), "Singapore")
