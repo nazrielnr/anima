@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-avanza-2021",
+  "extends": "generic",
+  "name": "Toyota Avanza 2021+",
+  "car": {
+    "brand": "toyota",
+    "model": "mpv",
+    "wheelbase": 2.75,
+    "tank": 43
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "volkswagen-golf-7-2012",
+  "extends": "generic",
+  "name": "Volkswagen Golf 7 2012–2020",
+  "car": {
+    "brand": "volkswagen",
+    "model": "hatchback",
+    "wheelbase": 2.637,
+    "tank": 50
+  }
+}

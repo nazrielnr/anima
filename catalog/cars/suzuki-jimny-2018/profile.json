@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "suzuki-jimny-2018",
+  "extends": "generic",
+  "name": "Suzuki Jimny 2018+",
+  "car": {
+    "brand": "suzuki",
+    "model": "suv",
+    "wheelbase": 2.25,
+    "tank": 40
+  }
+}

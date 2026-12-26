@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-hilux-2015",
+  "extends": "generic",
+  "name": "Toyota Hilux 2015+",
+  "car": {
+    "brand": "toyota",
+    "model": "pickup",
+    "wheelbase": 3.085,
+    "tank": 80
+  }
+}

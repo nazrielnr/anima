@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "mazda-3-2019",
+  "extends": "generic",
+  "name": "Mazda 3 2019+",
+  "car": {
+    "brand": "mazda",
+    "model": "sedan",
+    "wheelbase": 2.725,
+    "tank": 51
+  }
+}

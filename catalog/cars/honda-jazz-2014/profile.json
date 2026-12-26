@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "honda-jazz-2014",
+  "extends": "generic",
+  "name": "Honda Jazz 2014–2020",
+  "car": {
+    "brand": "honda",
+    "model": "hatchback",
+    "wheelbase": 2.53,
+    "tank": 40
+  }
+}

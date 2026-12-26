@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "hyundai-creta-2022",
+  "extends": "generic",
+  "name": "Hyundai Creta 2022+",
+  "car": {
+    "brand": "hyundai",
+    "model": "suv",
+    "wheelbase": 2.61,
+    "tank": 40
+  }
+}

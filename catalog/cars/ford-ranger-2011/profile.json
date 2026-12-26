@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "ford-ranger-2011",
+  "extends": "generic",
+  "name": "Ford Ranger 2011–2022",
+  "car": {
+    "brand": "ford",
+    "model": "pickup",
+    "wheelbase": 3.22,
+    "tank": 80
+  }
+}

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to map a car
+    url: https://github.com/nazrielnr/anima/blob/main/docs/SENSORS.md
+    about: Reading logs, sensors and the CAN bus, step by step

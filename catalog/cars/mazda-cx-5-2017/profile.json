@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "mazda-cx-5-2017",
+  "extends": "generic",
+  "name": "Mazda CX-5 2017+",
+  "car": {
+    "brand": "mazda",
+    "model": "suv",
+    "wheelbase": 2.7,
+    "tank": 56
+  }
+}

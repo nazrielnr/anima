@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "geely-ex2",
+  "name": "Geely EX2 (Xingyuan)",
+  "note": "Head unit bawaan pabrik (ECARX). Dibaca lewat layanan mobil Android; tidak perlu alat tambahan.",
+  "car": {
+    "energy": "electric",
+    "wheelbase": 2.65,
+    "tyreLow": 210,
+    "tyreFlat": 172,
+    "tyreHigh": 310,
+    "model": "hatchback",
+    "paint": "#C9CDD1"
+  },
+  "sources": [
+    {
+      "id": "vehicle",
+      "type": "property",
+      "rules": [
+        {"signal": "speed", "property": "0x2140a258", "area": 0, "scale": 0.05625},
+        {"signal": "gear", "property": "0x2140800f", "area": 0, "map": {"1": "N", "2": "R", "4": "P", "8": "D"}},
+        {"signal": "turn_left", "property": "0x2140209c", "area": 0, "is": [1, 17]},
+        {"signal": "turn_right", "property": "0x2140209d", "area": 0, "is": [1, 17]},
+        {"signal": "battery", "property": "0x2140a6ed", "area": 0},
+        {"signal": "range", "property": "0x2140a6ac", "area": 0, "max": 2000},
+        {"signal": "door_fl", "property": "0x264020a9", "area": 1, "is": 1},
+        {"signal": "door_fr", "property": "0x264020a9", "area": 4, "is": 1},
+        {"signal": "door_rl", "property": "0x264020a9", "area": 16, "is": 1},
+        {"signal": "door_rr", "property": "0x264020a9", "area": 64, "is": 1},
+        {"signal": "trunk", "property": "0x264020a9", "area": "0x20000000", "is": 1},
+        {"signal": "hood", "property": "0x264020a9", "area": "0x10000000", "is": 1},
+        {"signal": "lamps_small", "property": "0x214020a8", "area": 0, "is": 1},
+        {"signal": "lamps_low", "property": "0x214020a3", "area": 0, "is": 1},
+        {"signal": "lamps_high", "property": "0x214020a2", "area": 0, "is": 1},
+        {"signal": "belt_open", "property": "0x2140a594", "area": 0, "is": 0},
+        {"signal": "steering", "property": "0x21408004", "area": 0, "min": -900, "max": 900},
+        {"signal": "brake", "property": "0x2140800c", "area": 0, "reread": true, "is": 1}
+      ]
+    }
+  ]
+}

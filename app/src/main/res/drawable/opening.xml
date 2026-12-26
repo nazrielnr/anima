@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown by the car itself before the launcher's first picture. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="@color/opening_top" android:centerColor="@color/opening_middle" android:endColor="@color/opening_bottom" />
+</shape>

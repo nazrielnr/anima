@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-fortuner-2015",
+  "extends": "generic",
+  "name": "Toyota Fortuner 2015+",
+  "car": {
+    "brand": "toyota",
+    "model": "suv",
+    "wheelbase": 2.745,
+    "tank": 80
+  }
+}

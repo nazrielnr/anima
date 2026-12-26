@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="opening_top">#ff0a0b0e</color>
+    <color name="opening_middle">#ff0b0c10</color>
+    <color name="opening_bottom">#ff08090b</color>
+    <bool name="day">false</bool>
+</resources>

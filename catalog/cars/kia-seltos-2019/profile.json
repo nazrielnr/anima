@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "kia-seltos-2019",
+  "extends": "generic",
+  "name": "Kia Seltos 2019+",
+  "car": {
+    "brand": "kia",
+    "model": "suv",
+    "wheelbase": 2.61,
+    "tank": 50
+  }
+}

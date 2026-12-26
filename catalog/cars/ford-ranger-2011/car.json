@@ -1,0 +1,11 @@
+{
+  "id": "ford-ranger-2011",
+  "make": "ford",
+  "model": "Ranger",
+  "from": 2011,
+  "to": 2022,
+  "status": "start",
+  "by": "Anima",
+  "licence": "CC0-1.0",
+  "updated": "2026-12-25"
+}

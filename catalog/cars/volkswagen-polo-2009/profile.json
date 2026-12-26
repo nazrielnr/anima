@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "volkswagen-polo-2009",
+  "extends": "generic",
+  "name": "Volkswagen Polo 2009–2017",
+  "car": {
+    "brand": "volkswagen",
+    "model": "hatchback",
+    "wheelbase": 2.47,
+    "tank": 45
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Home" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@drawable/opening</item>
+        <!-- The window shown before the first picture: without the car's status bar, which ours replaces. HomeActivity takes it back. -->
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/opening_bottom</item>
+        <item name="android:windowLightStatusBar">@bool/day</item>
+    </style>
+</resources>

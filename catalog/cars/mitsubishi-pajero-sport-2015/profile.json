@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "mitsubishi-pajero-sport-2015",
+  "extends": "generic",
+  "name": "Mitsubishi Pajero Sport 2015+",
+  "car": {
+    "brand": "mitsubishi",
+    "model": "suv",
+    "wheelbase": 2.8,
+    "tank": 68
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "daihatsu-xenia-2015",
+  "extends": "generic",
+  "name": "Daihatsu Xenia 2015–2021",
+  "car": {
+    "brand": "daihatsu",
+    "model": "mpv",
+    "wheelbase": 2.655,
+    "tank": 45
+  }
+}

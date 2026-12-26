@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "suzuki-swift-2017",
+  "extends": "generic",
+  "name": "Suzuki Swift 2017–2023",
+  "car": {
+    "brand": "suzuki",
+    "model": "hatchback",
+    "wheelbase": 2.45,
+    "tank": 37
+  }
+}

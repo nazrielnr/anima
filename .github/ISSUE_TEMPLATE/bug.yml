@@ -1,0 +1,35 @@
+name: Something is wrong / Ada yang salah
+description: The launcher does not do what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen? / Apa yang terjadi, dan seharusnya bagaimana?
+      description: Say what you did just before. A photo or film of the screen helps most.
+    validations:
+      required: true
+  - type: input
+    id: unit
+    attributes:
+      label: Head unit and Android version
+      description: "Settings → About / Setelan → Tentang"
+      placeholder: NWD, Android 10, 1024x600
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Anima / Versi Anima
+    validations:
+      required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car and profile / Mobil dan profil
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "If you have a computer at hand: adb logcat -d -s Anima AndroidRuntime. Look first whether there is something in it that is nobody's business."
+      render: text

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "wuling-air-ev-2022",
+  "extends": "generic",
+  "name": "Wuling Air ev 2022+",
+  "car": {
+    "brand": "wuling",
+    "model": "hatchback",
+    "wheelbase": 2.01,
+    "energy": "electric"
+  }
+}

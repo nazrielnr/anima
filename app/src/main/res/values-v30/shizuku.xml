@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shizuku is only needed, and only works, where the unit's own adb is out of reach. -->
+    <bool name="shizuku">true</bool>
+</resources>

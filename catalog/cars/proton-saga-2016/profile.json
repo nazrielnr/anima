@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "proton-saga-2016",
+  "extends": "generic",
+  "name": "Proton Saga 2016+",
+  "car": {
+    "brand": "proton",
+    "model": "sedan",
+    "wheelbase": 2.465,
+    "tank": 40
+  }
+}

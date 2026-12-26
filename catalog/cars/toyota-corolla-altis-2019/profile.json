@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-corolla-altis-2019",
+  "extends": "generic",
+  "name": "Toyota Corolla Altis 2019+",
+  "car": {
+    "brand": "toyota",
+    "model": "sedan",
+    "wheelbase": 2.7,
+    "tank": 50
+  }
+}

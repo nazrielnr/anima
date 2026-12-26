@@ -1,0 +1,97 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Cars, translations and countries need no Android, so whoever hands one in knows after a minute whether it is right.
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Cars of the catalog
+        run: python tools/cars.py --check
+      - name: Translations
+        run: python tools/lang.py check
+      - name: Countries
+        run: python tools/countries.py check
+      - name: Tools
+        run: python -m unittest discover -s tools/tests -v
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build, unit tests, lint
+        run: ./gradlew assembleDebug testDebugUnitTest lintDebug --stacktrace
+      # What only shows after shrinking, shows here and not on the day of a release.
+      - name: Release build
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: anima-debug
+          path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: reports
+          path: app/build/reports
+
+  # Really started, on old and new versions of Android, and tried hard: see tools/smoke.py.
+  screen:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, arch: x86, target: default }
+          - { api: 29, arch: x86, target: default }
+          - { api: 31, arch: x86_64, target: default }
+          - { api: 34, arch: x86_64, target: default }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: anima-debug
+          path: apk
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
+          target: ${{ matrix.target }}
+          cores: 4
+          ram-size: 3072M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: python3 tools/smoke.py apk/app-universal-debug.apk --rounds 6 --wait 25
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-${{ matrix.api }}
+          path: build/smoke

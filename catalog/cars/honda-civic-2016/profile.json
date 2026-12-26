@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "honda-civic-2016",
+  "extends": "generic",
+  "name": "Honda Civic 2016–2021",
+  "car": {
+    "brand": "honda",
+    "model": "sedan",
+    "wheelbase": 2.7,
+    "tank": 47
+  }
+}

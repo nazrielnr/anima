@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "automotive",
+  "name": "Android Automotive",
+  "note": "Untuk head unit yang menjalankan Android Automotive OS. Memakai properti VHAL standar, jadi sinyal yang muncul bergantung pada izin dari pabrik.",
+  "sources": [
+    {
+      "id": "vehicle",
+      "type": "property",
+      "rules": [
+        {"signal": "speed", "property": "0x11600207", "area": 0, "scale": 3.6},
+        {"signal": "rpm", "property": "0x11600305", "area": 0},
+        {"signal": "gear", "property": "0x11400400", "area": 0, "map": {"1": "N", "2": "R", "4": "P", "8": "D", "16": "D", "32": "D", "64": "D", "128": "D", "256": "D"}},
+        {"signal": "fuel", "property": "0x11600307", "area": 0, "scale": 0.001},
+        {"signal": "battery", "property": "0x11600309", "area": 0, "percentOf": "0x11600106"},
+        {"signal": "range", "property": "0x11600308", "area": 0, "scale": 0.001, "max": 2000},
+        {"signal": "power", "property": "0x1160030c", "area": 0, "scale": -1e-06},
+        {"signal": "outside", "property": "0x11600703", "area": 0},
+        {"signal": "coolant", "property": "0x11600301", "area": 0},
+        {"signal": "steering", "property": "0x11600209", "area": 0, "min": -900, "max": 900},
+        {"signal": "tyre_fl", "property": "0x17600309", "area": 1, "skip": 0},
+        {"signal": "tyre_fr", "property": "0x17600309", "area": 2, "skip": 0},
+        {"signal": "tyre_rl", "property": "0x17600309", "area": 4, "skip": 0},
+        {"signal": "tyre_rr", "property": "0x17600309", "area": 8, "skip": 0},
+        {"signal": "turn_right", "property": "0x11400408", "area": 0, "bit": 0},
+        {"signal": "turn_left", "property": "0x11400408", "area": 0, "bit": 1},
+        {"signal": "lamps_low", "property": "0x11400e00", "area": 0, "is": 1},
+        {"signal": "lamps_high", "property": "0x11400e01", "area": 0, "is": 1},
+        {"signal": "lamps_fog", "property": "0x11400e02", "area": 0, "is": 1},
+        {"signal": "door_fl", "property": "0x16400b00", "area": 1},
+        {"signal": "door_fr", "property": "0x16400b00", "area": 4},
+        {"signal": "door_rl", "property": "0x16400b00", "area": 16},
+        {"signal": "door_rr", "property": "0x16400b00", "area": 64},
+        {"signal": "trunk", "property": "0x16400b00", "area": "0x20000000"},
+        {"signal": "hood", "property": "0x16400b00", "area": "0x10000000"},
+        {"signal": "belt_open", "property": "0x15200b82", "area": 1, "is": 0}
+      ]
+    }
+  ]
+}

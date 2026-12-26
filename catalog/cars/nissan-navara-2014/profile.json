@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "nissan-navara-2014",
+  "extends": "generic",
+  "name": "Nissan Navara 2014+",
+  "car": {
+    "brand": "nissan",
+    "model": "pickup",
+    "wheelbase": 3.15,
+    "tank": 80
+  }
+}

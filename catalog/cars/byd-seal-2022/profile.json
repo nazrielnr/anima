@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "byd-seal-2022",
+  "extends": "generic",
+  "name": "BYD Seal 2022+",
+  "car": {
+    "brand": "byd",
+    "model": "sedan",
+    "wheelbase": 2.92,
+    "energy": "electric"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "ford-focus-2011",
+  "extends": "generic",
+  "name": "Ford Focus 2011–2018",
+  "car": {
+    "brand": "ford",
+    "model": "hatchback",
+    "wheelbase": 2.648,
+    "tank": 55
+  }
+}

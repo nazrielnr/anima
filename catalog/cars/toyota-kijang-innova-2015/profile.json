@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-kijang-innova-2015",
+  "extends": "generic",
+  "name": "Toyota Kijang Innova 2015–2022",
+  "car": {
+    "brand": "toyota",
+    "model": "mpv",
+    "wheelbase": 2.75,
+    "tank": 55
+  }
+}

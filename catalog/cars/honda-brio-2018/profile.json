@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "honda-brio-2018",
+  "extends": "generic",
+  "name": "Honda Brio 2018+",
+  "car": {
+    "brand": "honda",
+    "model": "hatchback",
+    "wheelbase": 2.405,
+    "tank": 35
+  }
+}

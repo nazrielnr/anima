@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # 11 is the last one that draws with OpenGL ES 3.0, see app/build.gradle.kts.
+      - dependency-name: "org.maplibre.gl:android-sdk"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

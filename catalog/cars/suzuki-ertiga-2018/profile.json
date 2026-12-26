@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "suzuki-ertiga-2018",
+  "extends": "generic",
+  "name": "Suzuki Ertiga 2018+",
+  "car": {
+    "brand": "suzuki",
+    "model": "mpv",
+    "wheelbase": 2.74,
+    "tank": 45
+  }
+}

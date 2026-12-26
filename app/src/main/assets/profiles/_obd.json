@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "_obd",
+  "name": "OBD-II",
+  "sources": [
+    {
+      "id": "obd",
+      "type": "obd",
+      "rules": [
+        {"signal": "speed", "request": "010D"},
+        {"signal": "rpm", "request": "010C", "size": 2, "scale": 0.25},
+        {"signal": "coolant", "request": "0105", "offset": -40},
+        {"signal": "fuel_percent", "request": "012F", "scale": 0.392157},
+        {"signal": "outside", "request": "0146", "offset": -40},
+        {"signal": "volts", "request": "0142", "size": 2, "scale": 0.001},
+        {"signal": "battery", "request": "015B", "scale": 0.392157},
+        {"signal": "volts", "request": "ATRV"}
+      ]
+    }
+  ]
+}

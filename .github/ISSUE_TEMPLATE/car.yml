@@ -1,0 +1,62 @@
+name: My car / Mobilku
+description: Hand in a car that you have mapped, so that others with the same one can choose it.
+title: "Car: "
+labels: [car]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! The launcher has made a zip file under *Settings → Car → Choose your car → Share my car*. Drag it into the field below.
+        Terima kasih! Lampirkan berkas zip dari *Setelan → Mobil → Pilih mobilmu → Bagikan mobilku*. Boleh ditulis dalam Bahasa Indonesia.
+  - type: input
+    id: car
+    attributes:
+      label: Car / Mobil
+      description: Make, model, year and gearbox
+      placeholder: Toyota Avanza 2020, automatic
+    validations:
+      required: true
+  - type: input
+    id: unit
+    attributes:
+      label: Head unit
+      description: Maker or model, Android version and CAN box, as far as you know
+      placeholder: Teyes CC3, Android 10, Raise CAN box
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The zip file / Berkas zip
+      description: Drag it here. Without it, paste profile.json.
+    validations:
+      required: true
+  - type: textarea
+    id: proven
+    attributes:
+      label: What have you compared with the instruments? / Apa yang sudah dibandingkan dengan panel mobil?
+      placeholder: |
+        Speed at 40, 60 and 100: the same
+        Fuel: the same
+        Doors and lamps: right
+        Coolant temperature: not compared
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing or switched off? / Apa yang belum ada atau dimatikan?
+  - type: input
+    id: by
+    attributes:
+      label: Name to be shown / Nama yang ditampilkan
+      description: Empty means your GitHub name.
+  - type: checkboxes
+    id: sure
+    attributes:
+      label: Before you send it / Sebelum dikirim
+      options:
+        - label: There is no chassis number, place, network address or factory code in it / Tidak ada nomor rangka, lokasi, alamat jaringan, atau kode pabrik di dalamnya
+          required: true
+        - label: The mapping may be used by everybody (CC0) / Pemetaan ini boleh dipakai semua orang (CC0)
+          required: true

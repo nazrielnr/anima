@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "daihatsu-terios-2018",
+  "extends": "generic",
+  "name": "Daihatsu Terios 2018+",
+  "car": {
+    "brand": "daihatsu",
+    "model": "suv",
+    "wheelbase": 2.685,
+    "tank": 45
+  }
+}

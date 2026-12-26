@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "mitsubishi-triton-2015",
+  "extends": "generic",
+  "name": "Mitsubishi Triton 2015–2023",
+  "car": {
+    "brand": "mitsubishi",
+    "model": "pickup",
+    "wheelbase": 3.0,
+    "tank": 75
+  }
+}

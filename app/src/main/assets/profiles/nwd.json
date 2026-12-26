@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "nwd",
+  "name": "Head unit NWD, mobil apa saja",
+  "note": "Untuk head unit NWD (paket com.nwd.*) dengan kotak CAN merek Raise. Berisi pesan yang sama di semua merek mobil: kecepatan, putaran mesin, setir, pintu, dan lampu sein.",
+  "car": {
+    "model": "suv"
+  },
+  "sources": [
+    {
+      "id": "box",
+      "type": "log",
+      "tag": "Can:D",
+      "contains": "--distribution--",
+      "hex": "--(2E[0-9A-F]+)$",
+      "wake": {
+        "action": "com.nwd.netapp.ACTION_DEBUG_DOOR",
+        "extras": {
+          "ext_appkey": "canapp",
+          "ext_cmd": "business_debug",
+          "ext_cmd_data": "1"
+        },
+        "unless": {
+          "table": "system",
+          "key": "canapp_debug",
+          "mask": 1
+        }
+      },
+      "frame": {
+        "head": "2E",
+        "length": 2,
+        "add": 4,
+        "check": "sum-inverted",
+        "checkFrom": 1
+      },
+      "rules": [
+        {"signal": "turn_left", "when": "2E 7D * 01", "byte": 4, "bit": 4},
+        {"signal": "turn_right", "when": "2E 7D * 01", "byte": 4, "bit": 3},
+        {"signal": "speed", "when": "2E 7D * 03", "byte": 4, "size": 2, "order": "little", "scale": 0.01},
+        {"signal": "door_fl", "when": "2E 7D * 05", "byte": 4, "bit": 7},
+        {"signal": "door_fr", "when": "2E 7D * 05", "byte": 4, "bit": 6},
+        {"signal": "door_rr", "when": "2E 7D * 05", "byte": 4, "bit": 5},
+        {"signal": "door_rl", "when": "2E 7D * 05", "byte": 4, "bit": 4},
+        {"signal": "trunk", "when": "2E 7D * 05", "byte": 4, "bit": 3},
+        {"signal": "hood", "when": "2E 7D * 05", "byte": 4, "bit": 2},
+        {"signal": "steering", "when": "2E 7D * 08", "byte": 4, "size": 2, "order": "little", "signed": true, "scale": -1, "min": -800, "max": 800},
+        {"signal": "rpm", "when": "2E 7D * 0A", "byte": 4, "size": 2, "order": "little", "scale": 0.25, "max": 9000}
+      ]
+    },
+    {
+      "id": "service",
+      "type": "nwd",
+      "rules": [
+        {"signal": "turn_left", "when": "6E 02", "byte": 31, "is": 1},
+        {"signal": "turn_right", "when": "6E 02", "byte": 30, "is": 1},
+        {"signal": "rpm", "when": "6E 02", "byte": 5, "size": 2, "skip": 65535, "max": 9000},
+        {"signal": "speed", "when": "6E 02", "byte": 3, "size": 2, "skip": [0, 65535]},
+        {"signal": "door_fl", "when": "6E 03", "byte": 3, "bit": 6},
+        {"signal": "door_fr", "when": "6E 03", "byte": 3, "bit": 7},
+        {"signal": "door_rr", "when": "6E 03", "byte": 3, "bit": 4},
+        {"signal": "door_rl", "when": "6E 03", "byte": 3, "bit": 5},
+        {"signal": "trunk", "when": "6E 03", "byte": 3, "bit": 3},
+        {"signal": "hood", "when": "6E 03", "byte": 3, "bit": 2},
+        {"signal": "steering", "when": "6E 06", "byte": 3, "size": 2, "order": "little", "signed": "magnitude", "scale": -1, "min": -800, "max": 800}
+      ]
+    },
+    {
+      "id": "unit",
+      "type": "settings",
+      "rules": [
+        {"signal": "lamps_small", "key": "mcu_light_state", "is": 1},
+        {"signal": "reverse", "key": "mcu_backcar_state", "is": 1}
+      ]
+    }
+  ]
+}

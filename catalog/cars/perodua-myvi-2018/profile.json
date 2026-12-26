@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "perodua-myvi-2018",
+  "extends": "generic",
+  "name": "Perodua Myvi 2018+",
+  "car": {
+    "brand": "perodua",
+    "model": "hatchback",
+    "wheelbase": 2.5,
+    "tank": 36
+  }
+}

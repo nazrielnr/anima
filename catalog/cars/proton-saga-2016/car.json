@@ -1,0 +1,11 @@
+{
+  "id": "proton-saga-2016",
+  "make": "proton",
+  "model": "Saga",
+  "from": 2016,
+  "to": 0,
+  "status": "start",
+  "by": "Anima",
+  "licence": "CC0-1.0",
+  "updated": "2026-12-25"
+}

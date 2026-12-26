@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "hyundai-ioniq-5-2021",
+  "extends": "generic",
+  "name": "Hyundai Ioniq 5 2021+",
+  "car": {
+    "brand": "hyundai",
+    "model": "suv",
+    "wheelbase": 3.0,
+    "energy": "electric"
+  }
+}

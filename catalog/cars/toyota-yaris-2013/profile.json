@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "toyota-yaris-2013",
+  "extends": "generic",
+  "name": "Toyota Yaris 2013–2022",
+  "car": {
+    "brand": "toyota",
+    "model": "hatchback",
+    "wheelbase": 2.55,
+    "tank": 42
+  }
+}

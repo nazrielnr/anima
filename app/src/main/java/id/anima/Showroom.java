@@ -1,0 +1,196 @@
+package id.anima;
+
+import android.content.Context;
+import android.util.Log;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * The cars that others have already mapped: each with its profile and, if it has one, its 3D model. The list comes with the launcher, so there is something to
+ * choose without a network; the newest one is fetched from the project's own pages when the user opens it. See catalog/README.md.
+ */
+final class Showroom {
+    /** PROVEN: its numbers have been compared with the car's own instruments; WORKS: its contributor drives with it; START: only what the maker says about the car, the sensors are still to be mapped. */
+    static final int START = 0, WORKS = 1, PROVEN = 2;
+    private static final String HOME = "cars/", INDEX = "index.json";
+    private static final String[] BASES = {"https://raw.githubusercontent.com/" + BuildConfig.REPO + "/main/catalog/", "https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/catalog/"};
+
+    static final class Car {
+        String id, make, model, unit, gearbox, energy, by, updated, profileSum, model3d, modelSum, body;
+        int from, to, status;
+        long size;
+        final List<String> signals = new ArrayList<>();
+
+        String years() { return from == 0 ? "" : to == from ? String.valueOf(from) : from + "–" + (to == 0 ? Lang.t("sekarang") : String.valueOf(to)); }
+        boolean fits(String words) {
+            String all = (Showroom.brand(make) + " " + make + " " + model + " " + unit + " " + years()).toLowerCase(Locale.ROOT);
+            for (String w : words.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+                if (w.matches("(19|20)\\d\\d")) {
+                    int y = Integer.parseInt(w);
+                    if (from != 0 && (y < from || to != 0 && y > to)) return false;
+                } else if (!all.contains(w)) return false;
+            }
+            return true;
+        }
+    }
+
+    private Showroom() { }
+
+    private static List<Brand> brands = new ArrayList<>();
+    static String brand(String make) {
+        for (Brand b : brands) if (b.id.equals(make)) return b.name;
+        return make.isEmpty() ? make : Character.toUpperCase(make.charAt(0)) + make.substring(1);
+    }
+    static Brand sign(String make) {
+        for (Brand b : brands) if (b.id.equals(make)) return b;
+        return null;
+    }
+
+    static List<Car> read(String text) throws JSONException {
+        List<Car> out = new ArrayList<>();
+        JSONArray a = new JSONObject(text).getJSONArray("cars");
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.getJSONObject(i);
+            Car c = new Car();
+            c.id = o.getString("id");
+            if (!c.id.matches("[a-z0-9-]{1,64}")) continue;
+            c.make = o.optString("make");
+            c.model = o.optString("model", c.id);
+            c.from = o.optInt("from");
+            c.to = o.optInt("to");
+            c.unit = o.optString("unit");
+            c.gearbox = o.optString("transmission");
+            c.energy = o.optString("energy", "fuel");
+            c.body = o.optString("body");
+            c.by = o.optString("by");
+            c.updated = o.optString("updated");
+            String s = o.optString("status");
+            c.status = s.equals("proven") ? PROVEN : s.equals("works") ? WORKS : START;
+            c.profileSum = o.optString("profileSha256");
+            c.model3d = o.optString("model3d");
+            c.modelSum = o.optString("modelSha256");
+            c.size = o.optLong("size");
+            JSONArray n = o.optJSONArray("signals");
+            for (int k = 0; n != null && k < n.length(); k++) c.signals.add(n.getString(k));
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** What is there without a network: the list fetched last, or that of this version. */
+    static List<Car> kept(Context c) {
+        brands = Brand.all(c);
+        File f = new File(c.getFilesDir(), "showroom.json");
+        for (int i = 0; i < 2; i++) try (InputStream in = i == 0 ? new FileInputStream(f) : c.getAssets().open(HOME + INDEX)) {
+            return read(Garage.text(in));
+        } catch (IOException | JSONException e) {
+            if (i == 1) Log.w(HomeActivity.TAG, "cars: " + e);
+        }
+        return new ArrayList<>();
+    }
+
+    /** Not for the UI thread. */
+    static List<Car> fresh(Context c) throws IOException {
+        String text = Fetch.text(BASES[0] + HOME + INDEX, BASES[1] + HOME + INDEX);
+        try {
+            List<Car> all = read(text);
+            try (FileOutputStream out = new FileOutputStream(new File(c.getFilesDir(), "showroom.json"))) { out.write(text.getBytes("UTF-8")); }
+            return all;
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+
+    /** Not for the UI thread. Fetches all that belongs to the car and makes it the one that counts; returns what went wrong without being in the way, or null. */
+    static String take(Context c, Car car, Fetch.Progress p) throws IOException {
+        String profile = null;
+        File f = new File(c.getCacheDir(), "car.json");
+        IOException last = null;
+        for (String base : BASES) try {
+            Fetch.file(base + HOME + car.id + "/profile.json", f, car.profileSum, null);
+            try (InputStream in = new FileInputStream(f)) { profile = Garage.text(in); }
+            break;
+        } catch (IOException e) {
+            last = e;
+        }
+        if (profile == null) try (InputStream in = c.getAssets().open(HOME + car.id + "/profile.json")) { // that of this version is better than none
+            profile = Garage.text(in);
+        } catch (IOException e) {
+            throw last;
+        }
+        last = null;
+        String model = "";
+        if (!car.model3d.isEmpty()) {
+            model = car.id + ".glb";
+            File to = new File(Cars.folder(c), model);
+            if (!to.exists() || !car.modelSum.equalsIgnoreCase(Fetch.sum(to))) {
+                for (String base : BASES) try {
+                    Fetch.file(base + HOME + car.id + "/" + new File(car.model3d).getName(), to, car.modelSum, p);
+                    last = null;
+                    break;
+                } catch (Fetch.Stopped e) {
+                    throw e;
+                } catch (IOException e) {
+                    last = e;
+                }
+                if (last != null) model = ""; // the car runs without it, with the shape that its profile names
+            }
+        }
+        String id = Garage.take(c, profile);
+        Prefs.of(c).edit().putString(Prefs.PROFILE, id).putString(Prefs.MODEL, model).remove(Prefs.MODEL_TURN).putString(Prefs.CAR, car.id + "@" + car.profileSum).remove(Prefs.CHANGES).commit();
+        return last == null ? null : Lang.f("Profil dipakai, tetapi model 3D gagal diunduh: %s", last.getMessage());
+    }
+
+    /** Puts all that others need for this car into one file to hand in; returns it. */
+    static File pack(Context c, String make, String model, String years, String by) throws IOException {
+        Profile p = Garage.now(c);
+        String name = (make + "-" + model + "-" + years).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        String[] y = years.split("\\D+");
+        File folder = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), f = new File(folder, "anima-" + name + ".zip");
+        folder.mkdirs();
+        try {
+            JSONObject profile = new JSONObject(p.json.toString()).put("format", Profile.FORMAT).put("id", name).put("name", Showroom.brand(make) + " " + model + " " + years);
+            profile.remove("extends");
+            profile.remove("note");
+            JSONObject car = new JSONObject().put("id", name).put("make", make).put("model", model).put("from", y.length > 0 && !y[0].isEmpty() ? Integer.parseInt(y[0]) : 0)
+                    .put("to", y.length > 1 ? Integer.parseInt(y[1]) : y.length > 0 && !y[0].isEmpty() ? Integer.parseInt(y[0]) : 0).put("unit", HeadUnit.name(c) + ", Android " + android.os.Build.VERSION.RELEASE).put("status", "works").put("by", by).put("licence", "CC0-1.0")
+                    .put("updated", new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new java.util.Date()));
+            String own = Prefs.text(c, Prefs.MODEL, "");
+            File glb = own.endsWith(".glb") ? new File(Cars.folder(c), new File(own).getName()) : null;
+            if (glb != null && glb.exists()) car.put("model3d", "model.glb");
+            ZipOutputStream out;
+            try {
+                out = new ZipOutputStream(new FileOutputStream(f));
+            } catch (IOException e) { // no leave to write there
+                out = new ZipOutputStream(new FileOutputStream(f = new File(Garage.folder(c), f.getName())));
+            }
+            try (ZipOutputStream z = out) {
+                z.putNextEntry(new ZipEntry(name + "/car.json"));
+                z.write(car.toString(2).getBytes("UTF-8"));
+                z.putNextEntry(new ZipEntry(name + "/profile.json"));
+                z.write(profile.toString(2).getBytes("UTF-8"));
+                if (glb != null && glb.exists()) {
+                    z.putNextEntry(new ZipEntry(name + "/model.glb"));
+                    byte[] b = new byte[1 << 16];
+                    try (InputStream in = new FileInputStream(glb)) { for (int n; (n = in.read(b)) > 0; ) z.write(b, 0, n); }
+                }
+            }
+            return f;
+        } catch (JSONException e) {
+            throw new IOException(e);
+        }
+    }
+}

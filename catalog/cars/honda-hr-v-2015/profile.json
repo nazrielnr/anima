@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "honda-hr-v-2015",
+  "extends": "generic",
+  "name": "Honda HR-V 2015–2021",
+  "car": {
+    "brand": "honda",
+    "model": "suv",
+    "wheelbase": 2.61,
+    "tank": 50
+  }
+}

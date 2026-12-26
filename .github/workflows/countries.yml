@@ -1,0 +1,86 @@
+name: countries
+
+# Signs and toll roads of the countries, from OpenStreetMap: see docs/COUNTRIES.md. The launcher fetches them from the release "countries".
+on:
+  schedule:
+    - cron: "17 3 4 * *"
+  workflow_dispatch:
+    inputs:
+      codes:
+        description: "Countries, two letters each: de fr nl"
+        required: true
+        default: "id ph"
+
+permissions:
+  contents: read
+
+concurrency: countries
+
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs:
+      codes: ${{ steps.codes.outputs.codes }}
+    steps:
+      - id: codes
+        env:
+          WANTED: ${{ inputs.codes || 'id my sg bn ph th vn kh au nz jp gb ie de at ch nl be fr es pt it pl' }}
+        run: |
+          list=$(tr 'A-Z,' 'a-z ' <<< "$WANTED" | tr -s ' ' '\n' | grep -E '^[a-z]{2}$' | sort -u | jq -R . | jq -sc .)
+          [ "$list" != "[]" ] || { echo "::error::no country in \"$WANTED\""; exit 1; }
+          echo "codes=$list" >> "$GITHUB_OUTPUT"
+
+  pack:
+    needs: which
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        code: ${{ fromJSON(needs.which.outputs.codes) }}
+    env:
+      CODE: ${{ matrix.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - name: Fetch and filter
+        run: |
+          curl -fsSL --retry 3 -A "Anima country tool" -o all.osm.pbf "$(python3 tools/countries.py where "$CODE")"
+          osmium tags-filter all.osm.pbf -o some.osm \
+            w/highway=motorway w/turn:lanes,turn:lanes:forward,turn:lanes:backward \
+            w/destination,destination:ref,destination:forward,destination:backward \
+            n/highway=motorway_junction,milestone n/barrier=toll_booth
+          rm all.osm.pbf
+      - run: python3 tools/countries.py signs "$CODE" --osm some.osm --out packs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pack-${{ matrix.code }}
+          path: packs/*.zip
+
+  publish:
+    needs: pack
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pack-*
+          merge-multiple: true
+          path: new
+      - name: Index over the packs of before and the new ones
+        run: |
+          ls new/*.zip > /dev/null
+          mkdir -p packs
+          gh release view countries > /dev/null 2>&1 || gh release create countries --title "Countries" --latest=false \
+            --notes "Signs and toll roads for the launcher, made by a workflow. © OpenStreetMap contributors, ODbL 1.0."
+          gh release download countries --dir packs --pattern "*.zip" || true
+          cp new/*.zip packs/
+          python3 tools/countries.py index --out packs
+          python3 tools/countries.py check
+          cp catalog/countries/index.json new/index.json
+      - run: gh release upload countries new/* --clobber

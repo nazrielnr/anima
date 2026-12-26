@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "chevrolet-trax-2013",
+  "extends": "chevrolet-trax",
+  "name": "Chevrolet Trax 2013–2022",
+  "car": {
+    "brand": "chevrolet"
+  }
+}

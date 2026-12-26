@@ -1,0 +1,12 @@
+{
+  "id": "chevrolet-trax-2013",
+  "make": "chevrolet",
+  "model": "Trax",
+  "from": 2013,
+  "to": 2022,
+  "unit": "NWD K2501, Android 10, CAN Raise GM",
+  "status": "proven",
+  "by": "Anima",
+  "licence": "CC0-1.0",
+  "updated": "2026-12-25"
+}

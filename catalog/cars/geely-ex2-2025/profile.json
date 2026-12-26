@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "geely-ex2-2025",
+  "extends": "geely-ex2",
+  "name": "Geely EX2 2025+",
+  "car": {
+    "brand": "geely"
+  }
+}

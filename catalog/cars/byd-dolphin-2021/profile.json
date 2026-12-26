@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "byd-dolphin-2021",
+  "extends": "generic",
+  "name": "BYD Dolphin 2021+",
+  "car": {
+    "brand": "byd",
+    "model": "hatchback",
+    "wheelbase": 2.7,
+    "energy": "electric"
+  }
+}

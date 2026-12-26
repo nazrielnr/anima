@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "byd-atto-3-2022",
+  "extends": "generic",
+  "name": "BYD Atto 3 2022+",
+  "car": {
+    "brand": "byd",
+    "model": "suv",
+    "wheelbase": 2.72,
+    "energy": "electric"
+  }
+}

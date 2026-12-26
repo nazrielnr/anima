@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ground of the opening, see SplashPainter. -->
+<resources>
+    <color name="opening_top">#ffe2e4e6</color>
+    <color name="opening_middle">#ffe7e9ea</color>
+    <color name="opening_bottom">#ffecedee</color>
+    <color name="icon">#ff0b0c0e</color>
+    <bool name="day">true</bool>
+</resources>

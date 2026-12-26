@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "id": "chevrolet-trax",
+  "extends": "nwd",
+  "name": "Chevrolet Trax (NWD)",
+  "note": "Trax generasi pertama dengan head unit NWD K2501 dan kotak CAN Raise profil GM. Semua angka sudah dibandingkan dengan panel instrumen mobilnya.",
+  "car": {
+    "energy": "fuel",
+    "tank": 53,
+    "tankReserve": 7,
+    "tankSoon": 12,
+    "wheelbase": 2.555,
+    "steeringRatio": 15.5,
+    "wheelRadius": 0.345,
+    "tyreLow": 200,
+    "tyreFlat": 172,
+    "tyreHigh": 300,
+    "gears": [
+      4.41,
+      2.85,
+      1.84,
+      1.4,
+      0.963,
+      0.722
+    ],
+    "gearsLeast": [
+      3.85,
+      2.3,
+      1.57,
+      1.14,
+      0.83,
+      0.64
+    ],
+    "rpmPerKmh": 27.4,
+    "model": "trax",
+    "paint": "#272B2F"
+  },
+  "sources": [
+    {
+      "id": "box",
+      "type": "log",
+      "rules": [
+        {"signal": "coolant", "when": "2E 4A * 04 !00", "byte": 4, "offset": -40},
+        {"signal": "oil_life", "when": "2E 4A * 04 !00", "byte": 5, "max": 100},
+        {"signal": "fuel", "when": "2E 4A * 04 !00", "byte": 6, "skip": 0, "max": 63},
+        {"signal": "volts", "when": "2E 4A * 04 !00", "byte": 7, "size": 2, "skip": 0, "scale": 0.1},
+        {"signal": "gearbox", "when": "2E 4A * 04 !00", "byte": 12, "skip": 0, "offset": -40},
+        {"signal": "tyre_fl", "when": "2E 4A * 01", "byte": 5, "skip": 0, "scale": 4, "max": 599, "coarse": true},
+        {"signal": "tyre_fr", "when": "2E 4A * 01", "byte": 6, "skip": 0, "scale": 4, "max": 599, "coarse": true},
+        {"signal": "tyre_rl", "when": "2E 4A * 01", "byte": 7, "skip": 0, "scale": 4, "max": 599, "coarse": true},
+        {"signal": "tyre_rr", "when": "2E 4A * 01", "byte": 8, "skip": 0, "scale": 4, "max": 599, "coarse": true},
+        {"signal": "rpm", "when": "2E 14", "byte": 3, "size": 2, "max": 9000},
+        {"signal": "door_fl", "when": "2E 24", "byte": 3, "bit": 7},
+        {"signal": "door_fr", "when": "2E 24", "byte": 3, "bit": 6},
+        {"signal": "door_rr", "when": "2E 24", "byte": 3, "bit": 5},
+        {"signal": "door_rl", "when": "2E 24", "byte": 3, "bit": 4},
+        {"signal": "trunk", "when": "2E 24", "byte": 3, "bit": 3},
+        {"signal": "hood", "when": "2E 24", "byte": 4, "bit": 7},
+        {"signal": "gear", "when": "2E 24", "byte": 4, "mask": 7, "recall": true, "map": {"0": "?", "1": "R", "2": "A", "3": "R", "4": "P", "5": "R", "6": "A", "7": "R"}},
+        {"signal": "reverse", "when": "2E 24", "byte": 4, "bit": 0},
+        {"signal": "tyre_fl", "when": "2E 33", "byte": 3, "size": 2, "skip": 0, "max": 599},
+        {"signal": "tyre_fr", "when": "2E 33", "byte": 5, "size": 2, "skip": 0, "max": 599},
+        {"signal": "tyre_rl", "when": "2E 33", "byte": 7, "size": 2, "skip": 0, "max": 599},
+        {"signal": "tyre_rr", "when": "2E 33", "byte": 9, "size": 2, "skip": 0, "max": 599},
+        {"signal": "outside", "when": "2E 03", "byte": 8, "signed": true}
+      ]
+    }
+  ]
+}

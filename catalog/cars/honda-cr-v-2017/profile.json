@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "honda-cr-v-2017",
+  "extends": "generic",
+  "name": "Honda CR-V 2017–2022",
+  "car": {
+    "brand": "honda",
+    "model": "suv",
+    "wheelbase": 2.66,
+    "tank": 57
+  }
+}

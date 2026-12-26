@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "mitsubishi-xpander-2017",
+  "extends": "generic",
+  "name": "Mitsubishi Xpander 2017+",
+  "car": {
+    "brand": "mitsubishi",
+    "model": "mpv",
+    "wheelbase": 2.775,
+    "tank": 45
+  }
+}
