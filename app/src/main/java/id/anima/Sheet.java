@@ -34,6 +34,7 @@ final class Sheet {
 
     final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Icons icons = new Icons();
+    private final SignExample examples = new SignExample();
     final List<Hit> hits = new ArrayList<>();
     private final RectF r = new RectF();
     private final Path path = new Path();
@@ -359,19 +360,35 @@ final class Sheet {
     }
 
     /** A switch, with a sentence below its name if there is something to say. */
-    void toggle(String id, String name, String below, boolean on, Say say) {
+    void toggle(String id, String name, String below, boolean on, Say say) { toggle(id, name, below, -1, on, say); }
+
+    /** example: which picture of SignExample stands below the sentence and shows what is meant, or -1 for none. */
+    void toggle(String id, String name, String below, int example, boolean on, Say say) {
         float w = right - left - 82, start = y;
         type(TEXT, Theme.regular, t.ink, Paint.Align.LEFT);
         List<String> names = lines(name, w, 2);
         float head = below == null ? (ROW - NAME) / 2 : 17, under = head + names.size() * NAME;
         float high = below == null ? under + (ROW - NAME) / 2 : under + paragraph(below, left, 0, w, SMALL - .5f, t.second, false) + 19;
+        float words = high, k = Math.min(1, (right - left - 24) / SignExample.WIDE), framed = SignExample.HIGH * k + 40;
+        if (example >= 0) high += framed + 6;
         card(high);
         if (on(id)) press(y, y + high);
         type(TEXT, Theme.regular, t.ink, Paint.Align.LEFT);
         float at = y + head;
         for (String n : names) c.drawText(n, left, (at += NAME) - 6.5f, text);
         if (below != null) paragraph(below, left, start + under, w, SMALL - .5f, t.second);
-        knob(right - 58, start + (below == null ? high / 2 : 32), on);
+        knob(right - 58, start + (below == null ? words / 2 : 32), on);
+        if (example >= 0 && seen(start, high)) {
+            float frame = start + words - 4;
+            box(left, frame, right, frame + framed, INNER, well(t.night));
+            type(SMALL - 2, Theme.medium, t.second, Paint.Align.LEFT);
+            c.drawText(Lang.t("Contoh"), left + 12, frame + 22, text);
+            c.save();
+            c.translate((left + right - SignExample.WIDE * k) / 2, frame + 32);
+            c.scale(k, k);
+            examples.draw(c, example);
+            c.restore();
+        }
         hit(id, left - OUT, start, right + OUT, start + high, () -> say.to(!on));
         y = start + high;
     }

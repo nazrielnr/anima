@@ -30,6 +30,8 @@ final class Lanes {
         Route.Way way;
         Lay.Board board;
         float boardAt;
+        /** The kind of road it stands over, as in Route.Way. */
+        int boardRoad;
         final List<Lay.Thing> things = new ArrayList<>();
         /** The other streets nearby. */
         final List<Lay.Strip> strips = new ArrayList<>();
@@ -41,8 +43,15 @@ final class Lanes {
 
     /** Below this nothing is shown, and what has been shown stays down to the second. A sign tells more, so it has to be surer. */
     static final float SHOW = .6f, KEEP = .45f, SIGN = .75f;
-    /** Metres: how far the streets are read, and after how many they are read anew. */
-    private static final float REACH = 1480, AGAIN = 240;
+    /**
+     * Metres. How far ahead an exit is looked for at least, and after how many the streets are read anew. Where the country puts up
+     * the first sign farther before an exit, one looks so much farther: see far.
+     */
+    private static final float NEAR = 1000, AGAIN = 240;
+    /** How far that is for the streets that have been read. The streets are read to far + 480 around, the way is followed for far + 240. */
+    private float far = NEAR;
+    /** The kind of road the car is on, as in Route.Way. */
+    private int road;
     /** Metres to the other half of a road at most, and to a ramp. */
     private static final float APART = 14, RAMP = 23, GAP = 4.5f;
 
@@ -136,7 +145,10 @@ final class Lanes {
 
     private void read(double lat, double lon) {
         long t = System.nanoTime();
-        List<Route.Street> all = land.around(lat, right ? -lon : lon, REACH);
+        List<Route.Street> all = land.around(lat, right ? -lon : lon, far + 480);
+        // Far away only the roads count on which such an exit can lie: the others would only cost time.
+        double at = right ? -lon : lon;
+        if (far > NEAR) all.removeIf(s -> s.way.size < road && !s.way.link && !within(s, lat, at, NEAR + 480));
         if (right) {
             Twin.turn(all);
             Twin.turn(land.nature);
@@ -313,7 +325,11 @@ final class Lanes {
             if (r != null && r != seen) twin = Twin.of(seen = r);
             if (r != null) r = twin;
         }
-        if (Double.isNaN(lat) || Route.distance(lat, lon, atLat, atLon) > AGAIN) read(atLat, atLon);
+        float wanted = Math.max(NEAR, Country.now.farthest(road));
+        if (Double.isNaN(lat) || Route.distance(lat, lon, atLat, atLon) > AGAIN || wanted > far) {
+            far = wanted;
+            read(atLat, atLon);
+        }
         Set<Long> way = way(r, done);
         locate(x(atLon), y(atLat), heading, kmh, accuracy, way);
         Guess best = null;
@@ -322,6 +338,7 @@ final class Lanes {
             shown = false;
             return null;
         }
+        road = Math.max(Route.Way.SMALL, Math.min(Route.Way.MOTORWAY, best.on.way.size));
         // All that look alike count together: it does not matter on which of two equal pieces the car is.
         float sure = 0;
         for (Guess g : guesses) if (alike(g.on, best.on)) sure += g.p;
@@ -337,9 +354,9 @@ final class Lanes {
     private static boolean alike(Piece a, Piece b) { return a == b || a.way.size == b.way.size && a.way.lanes == b.way.lanes && a.way.oneway == b.way.oneway && a.way.bridge == b.way.bridge && Math.abs(a.way.width - b.way.width) < .5f; }
 
     /** The pieces of the route near the car, both ends as one number. */
-    private static Set<Long> way(Route r, float done) {
+    private Set<Long> way(Route r, float done) {
         Set<Long> all = new HashSet<>();
-        if (r != null) for (int i = r.before(Math.max(0, done - 80)); i < r.size() - 1 && r.at[i] < done + 900; i++) all.add(pair(Route.key(r.lat[i], r.lon[i]), Route.key(r.lat[i + 1], r.lon[i + 1])));
+        if (r != null) for (int i = r.before(Math.max(0, done - 80)); i < r.size() - 1 && r.at[i] < done + far - 100; i++) all.add(pair(Route.key(r.lat[i], r.lon[i]), Route.key(r.lat[i + 1], r.lon[i + 1])));
         return all;
     }
 
@@ -353,6 +370,11 @@ final class Lanes {
             long a = Route.key(p.of.lat[i - 1], p.of.lon[i - 1]), b = Route.key(p.of.lat[i], p.of.lon[i]);
             if (way.contains(back ? pair(b, a) : pair(a, b))) return true;
         }
+        return false;
+    }
+
+    private static boolean within(Route.Street s, double lat, double lon, float metres) {
+        for (int i = 0; i < s.lat.length; i++) if (Route.distance(lat, lon, s.lat[i], s.lon[i]) < metres) return true;
         return false;
     }
 
@@ -490,7 +512,7 @@ final class Lanes {
         boolean back = g.back;
         float q = 1, all = -g.at;
         int zero = line.size();
-        for (int k = 0; k < 160 && all < 1240; k++) {
+        for (int k = 0; k < 400 && all < far + 240; k++) {
             float gone1 = 0;
             for (int i = 0; i < on.x.length; i++) {
                 float[] p = point(on, back, i);
@@ -1361,7 +1383,7 @@ final class Lanes {
     /** What the road signs at the next fork say, if anything is known about it. */
     private void board(Plan p, List<Fork> forks, boolean guided) {
         for (Fork f : forks) {
-            if (!f.away || f.at < 2 || f.at > 1205 || p.board != null && f.at >= p.boardAt || f.own.way.link == f.other.way.link || p.sure * likely(f.at) < SIGN && !guided
+            if (!f.away || f.at < 2 || f.at > far + 205 || p.board != null && f.at >= p.boardAt || f.own.way.link == f.other.way.link || p.sure * likely(f.at) < SIGN && !guided
                     || f.at + 30 > line.get(line.size() - 1)[2] || Math.abs(side(f)) < .6f) continue;
             Piece ramp = f.own.way.link ? f.own : f.other, on = f.own.way.link ? f.other : f.own;
             Lay.Board b = new Lay.Board();
@@ -1393,9 +1415,10 @@ final class Lanes {
             b.left = side(f) < 0 != b.takes;
             p.board = b;
             p.boardAt = f.at;
+            p.boardRoad = Math.max(Route.Way.SMALL, Math.min(Route.Way.MOTORWAY, on.way.size));
         }
         // It is announced three times before.
-        if (p.board != null) for (int before : new int[]{1000, 500, 200}) if (p.boardAt - before > 0 && p.boardAt - before < 330) {
+        if (p.board != null) for (int before : Country.now.boards(p.boardRoad)) if (p.boardAt - before > 0 && p.boardAt - before < 330) {
             Lay.Thing t = thing(p, Lay.Thing.OVER, before, "", p.boardAt - before);
             if (t != null) t.board = p.board;
         }

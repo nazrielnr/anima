@@ -13,6 +13,34 @@ Road data comes in squares of five degrees. Neighbouring countries share them, s
 
 The chosen country also decides which side of the road is used, the colours of the signs and the word over an exit. *Automatic* takes the country of the mobile network, or else that of the unit's language. Indonesia's signs and toll roads come with the app; those of other countries are there once the release `countries` has been made.
 
+## The road signs of a country
+
+How far before an exit its signs stand, what they count in, how a warning and a kilometre post look, and the names on the pictures in the settings are not in the code. They are in [`catalog/countries/roadsigns.json`](../catalog/countries/roadsigns.json), which is edited by hand:
+
+```json
+"jp": {"source": "NEXCO East, 2016", "warning": "diamond", "post": "wide",
+       "boards": {"motorway": [2000, 1000, 500]},
+       "places": ["御殿場", "静岡", "名古屋", "東京料金所"]}
+```
+
+What a country does not say is taken from `default`.
+
+| Key | What it is | Values |
+|---|---|---|
+| `source` | where the distances are from; for the reader only | text |
+| `units` | what the signs count in | `metric`, `miles`, `miles-yards` |
+| `milestones` | what the kilometre posts count, used when the pack is made | `km`, `mi` |
+| `warning` | the sign that warns | `diamond`, `triangle`, `yellow-triangle`, `black-triangle` |
+| `post` | the kilometre post | `home`, `white`, `green`, `blue`, `wide`, `british`, `indian`, `mile` |
+| `boards` | how far before an exit the signs stand, for each kind of road | see below |
+| `places` | an exit, two places straight ahead, a toll gate | four texts |
+
+`boards` names the kinds of road `motorway`, `primary` (also trunk), `secondary` (also tertiary), `local`, and `road` for every kind that is not named. A distance is a number of metres, or a text with `m`, `km`, `mi`, `ft` or `yd`, such as `"0.5mi"`. A country may have any number of them. The launcher looks as far ahead as the farthest one needs, so a very long one costs time on the head unit.
+
+A new country needs only a new entry. A new shape of a sign or a post, or another kind of road, needs code (`SignPainter`, `Country`).
+
+Change `updated` to the day of the change: the launcher takes the newer of the file that came with it and the one it has fetched from the release `countries`. The workflow below puts the file there.
+
 ## How the packs are made
 
 `.github/workflows/countries.yml` makes the sign and toll packs from the OpenStreetMap extracts of [Geofabrik](https://download.geofabrik.de) and puts them into the release `countries`, together with the index. It runs once a month for the countries that are listed in it, and by hand for any other:
@@ -35,6 +63,7 @@ python tools/countries.py index
 - **A sign says the wrong thing, a lane is missing**: the data is OpenStreetMap. Correct it there (`destination`, `turn:lanes`, `junction:ref`), and it is right for everybody with the next pack.
 - **The colours of the signs or the word over the exit**: `LOOKS` in `tools/countries.py`.
 - **Traffic on the wrong side**: `LEFT` in the same file.
+- **The distance of the signs before an exit, the warning, the kilometre post**: `catalog/countries/roadsigns.json`, see above.
 
 Then run `index` and open a pull request with the new `catalog/countries/index.json`.
 

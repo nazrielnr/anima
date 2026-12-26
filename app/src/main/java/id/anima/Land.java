@@ -94,7 +94,8 @@ final class Land {
         try {
             cache.waypointMatcher = f;
             int x = (int) Math.round((lon + 180) * 1e6), y = (int) Math.round((lat + 90) * 1e6);
-            for (int i = -1; i < 2; i++) for (int k = -1; k < 2; k++) load(cache, x + i * STEP, y + k * STEP);
+            int n = Math.max(1, (int) Math.ceil(reach / 1500)); // half a cell is some 1400 m
+            for (int i = -n; i <= n; i++) for (int k = -n; k <= n; k++) load(cache, x + i * STEP, y + k * STEP);
         } finally {
             cache.close();
         }

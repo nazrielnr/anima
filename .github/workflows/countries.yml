@@ -83,4 +83,5 @@ jobs:
           python3 tools/countries.py index --out packs
           python3 tools/countries.py check
           cp catalog/countries/index.json new/index.json
+          cp catalog/countries/roadsigns.json new/roadsigns.json
       - run: gh release upload countries new/* --clobber

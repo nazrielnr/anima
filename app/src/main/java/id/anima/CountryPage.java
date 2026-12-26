@@ -129,12 +129,12 @@ final class CountryPage {
         Atlas.Job j = Atlas.job;
         boolean busy = j != null && !j.over;
         String[] name = {"Jalan untuk navigasi", "Petunjuk arah dan pintu keluar", "Gerbang tol dan patok kilometer"},
-                about = {"Mencari rute tanpa internet, serta bentuk jalan 3D: lajur, jembatan layang, terowongan, dan simpang.", "Tulisan pada rambu 3D, nomor pintu keluar, dan panah lajur.", "Nama gerbang, patok kilometer, dan pintu keluar berikutnya."};
+                about = {"Mencari rute tanpa internet, serta bentuk jalan 3D: lajur, jembatan layang, terowongan, dan simpang. Juga rambu peringatan di tepi jalan.", "Tulisan pada rambu 3D, nomor pintu keluar, dan panah lajur.", "Nama gerbang, patok kilometer, dan pintu keluar berikutnya."};
         for (int i = 0; i < Atlas.KINDS; i++) {
             int kind = i;
             long all = sizes[i][0], has = sizes[i][1];
             String much = all == 0 ? Lang.t("belum ada") : has >= all ? Lang.f("Terpasang, %s", Atlas.bytes(all)) : has > 0 ? Lang.f("%s dari %s terpasang", Atlas.bytes(has), Atlas.bytes(all)) : Atlas.bytes(all);
-            s.toggle("kind" + i, Lang.t(name[i]) + "  ·  " + much, Lang.t(about[i]), kinds[i] && all > 0, on -> kinds[kind] = on);
+            s.toggle("kind" + i, Lang.t(name[i]) + "  ·  " + much, Lang.t(about[i]), i == Atlas.SIGNS ? SignExample.SIGNS : i == Atlas.TOLLS ? SignExample.TOLLS : SignExample.WARNS, kinds[i] && all > 0, on -> kinds[kind] = on);
         }
         if (panel.host.place() != null && k.roads.size() > 1) s.choice("roads", Lang.t("Jalan seluas"), new String[]{Lang.t("Sekitar sini"), Lang.t("Seluruh negara")}, roads, i -> {
             roads = i;

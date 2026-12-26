@@ -53,6 +53,8 @@ final class JunctionPainter {
     private final Rect whole = new Rect(0, 0, (int) WIDE, SIGNS);
     private Bitmap signs;
     private Route.Step signsFor;
+    /** Country.changes when they were painted: another country writes and colours them in its own way. */
+    private int signsIn;
     /** Where a place on the road is: x, y, its direction, and its height. */
     private final float[] spot = new float[5];
 
@@ -422,8 +424,9 @@ final class JunctionPainter {
 
     /** They grow out of the point where the road ends, as a sign over the road does. */
     private void signs(Canvas c, Route.Step s, float zoom) {
-        if (signsFor != s) {
+        if (signsFor != s || signsIn != Country.changes) {
             signsFor = s;
+            signsIn = Country.changes;
             signs = Bitmap.createBitmap(whole.right, whole.bottom, Bitmap.Config.ARGB_8888);
             signs(new Canvas(signs), s);
         }
@@ -443,14 +446,14 @@ final class JunctionPainter {
     private void sign(Canvas c, Route.Sign s, String exit, int turn, float x, float y, float w, boolean own, boolean bright) {
         int rows = s == null ? 0 : Math.min(3, s.places.length);
         float row = own ? 29 : 23, tab = exit != null ? 30 : 0, h = Math.max(own ? 74 : 60, 20 + rows * row);
-        int color = bright ? Country.now.exit : mix(Country.now.exit, 0xff10151a, .42f);
+        int ground = own ? Country.now.exit : Country.now.ahead, color = bright ? ground : mix(ground, 0xff10151a, .42f);
         if (s == null) { // only the exit's name is known
             h = 62;
             tab = 0;
         }
         if (tab > 0) {
             type(17, Theme.medium, WHITE, Paint.Align.LEFT);
-            String label = fit("Exit " + exit, w - 60);
+            String label = fit(called(exit), w - 60);
             float tw = text.measureText(label) + 28, tx = left(turn) ? x + 10 : x + w - 10 - tw;
             r.set(tx, y, tx + tw, y + tab + 8);
             c.drawRoundRect(r, 6, 6, paint(WHITE));
@@ -473,7 +476,7 @@ final class JunctionPainter {
         icons.way(c, turn == Route.KEEP_LEFT ? Route.SLIGHT_LEFT : turn == Route.KEEP_RIGHT ? Route.SLIGHT_RIGHT : turn, 0, left || turn == Route.STRAIGHT ? x + arrow / 2 + 6 : x + w - arrow / 2 - 6, y + h / 2, arrow, ink, 0x66ffffff);
         if (s == null) {
             type(25, Theme.medium, ink, Paint.Align.LEFT);
-            c.drawText(fit("Exit " + exit, to - from), from, y + h / 2 + 9, text);
+            c.drawText(fit(called(exit), to - from), from, y + h / 2 + 9, text);
             return;
         }
         float base = y + h / 2 - rows * row / 2 + row * .76f, end = to;
@@ -485,6 +488,9 @@ final class JunctionPainter {
             c.drawText(fit(s.places[i], room), from, base + i * row, text);
         }
     }
+
+    /** An exit with the country's word for it, as on its signs; where they have none, without. */
+    private static String called(String exit) { return (Country.now.word + " " + exit).trim(); }
 
     /** A road number in its frame, ending at x; returns where it begins. */
     private float badge(Canvas c, String road, float x, float base) {

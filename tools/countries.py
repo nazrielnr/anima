@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "catalog" / "countries" / "index.json"
+SIGNS = INDEX.parent / "roadsigns.json"  # the signs of each country, edited by hand: see docs/COUNTRIES.md
 OUT = ROOT / "build" / "countries"
 SEGMENTS = "https://brouter.de/brouter/segments4/"
 BORDERS = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_admin_0_countries.geojson"
@@ -144,7 +145,18 @@ def index(out):
     print(f"{len(countries)} countries, {len(used)} files of road data, {len(text) >> 10} KB")
 
 
+def milestone(code):
+    """Metres from one post to the next in a country."""
+    d = json.loads(SIGNS.read_text(encoding="utf-8"))
+    own = d["countries"].get(code, {}).get("milestones", d["default"]["milestones"])
+    return {"km": 1000, "mi": 1609.344}[own]
+
+
 def check():
+    rules = json.loads(SIGNS.read_text(encoding="utf-8"))
+    assert all(re.fullmatch(r"[a-z]{2}", c) for c in rules["countries"]), "a country in roadsigns.json"
+    for c in rules["countries"]:
+        milestone(c)
     d = json.loads(INDEX.read_text(encoding="utf-8"))
     for c in d["countries"]:
         assert re.fullmatch(r"[a-z]{2}", c["id"]) and c["en"] and c["name"] and len(c["box"]) == 4, c
@@ -276,9 +288,10 @@ class Piece:
 FITS = 1.05  # kilometres by which numbers and road may differ: both ends are rounded
 
 
-def tolls(ways, nodes):
+def tolls(ways, nodes, unit=1000):
     """Nobody maps every post. But in many countries the number of an exit is the kilometre at which it lies: then the road between two exits is as long as
-    their numbers differ, and only where that is so the posts between them are put up. Real ones that are mapped count just the same."""
+    their numbers differ, and only where that is so the posts between them are put up. Real ones that are mapped count just the same.
+    unit: metres from one post to the next, a mile where exits are numbered in miles."""
     pack = Pack()
     motorway = [w for w in ways if w.tags["highway"] == "motorway"]
     count = collections.Counter(n for w in motorway for n in w.nodes)
@@ -319,9 +332,9 @@ def tolls(ways, nodes):
                 if t.get("highway") == "motorway_junction":
                     here.append((n, exit_name(t)))
                     if re.fullmatch(r"\d+", ref(t)):
-                        marks.append((at / 1000, int(ref(t))))
+                        marks.append((at / unit, int(ref(t))))
                 elif t.get("highway") == "milestone" and re.fullmatch(r"\d+(\.\d+)?( ?km)?", t["distance"]):
-                    marks.append((at / 1000, float(t["distance"].replace("km", ""))))
+                    marks.append((at / unit, float(t["distance"].replace("km", "")) * (1000 / unit if "km" in t["distance"] else 1)))
             at += p.along[-1]
         for i, (n, name) in enumerate(here):
             names = []
@@ -348,7 +361,7 @@ def tolls(ways, nodes):
             c, a0, a1, g = (low + high) / 2, marks[i][0] - 2, marks[k][0] + 2, 0
             for p in way:
                 for q in range(1, len(p.at)):
-                    s0, s1 = (g + p.along[q - 1]) / 1000, (g + p.along[q]) / 1000
+                    s0, s1 = (g + p.along[q - 1]) / unit, (g + p.along[q]) / unit
                     if s1 < a0 or s0 > a1 or s1 == s0:
                         continue
                     k0, k1 = c + up * s0, c + up * s1
@@ -411,7 +424,7 @@ def main():
     ways = [w for w in ways if w.tags.get("highway") and len(w.at) > 1]
     print(f"{len(ways)} roads, {len(nodes)} places")
     signs(ways, nodes).write(a.out / f"{a.code.lower()}-signs.zip")
-    tolls(ways, nodes).write(a.out / f"{a.code.lower()}-tolls.zip")
+    tolls(ways, nodes, milestone(a.code.lower())).write(a.out / f"{a.code.lower()}-tolls.zip")
 
 
 if __name__ == "__main__":

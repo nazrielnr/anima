@@ -31,7 +31,7 @@ final class Atlas {
     static final int ROADS = 0, SIGNS = 1, TOLLS = 2, KINDS = 3;
     static final String[] KIND = {"roads", "signs", "tolls"};
     static final String ROAD_DATA = "https://brouter.de/brouter/segments4/", END = ".rd5";
-    private static final String PACKS = "https://github.com/" + BuildConfig.REPO + "/releases/download/countries/", INDEX = "index.json", HOME = "id";
+    private static final String PACKS = "https://github.com/" + BuildConfig.REPO + "/releases/download/countries/", INDEX = "index.json", RULES = "roadsigns.json", HOME = "id";
     /** What must stay free on the disk. */
     private static final long SPARE = 200L << 20;
 
@@ -47,11 +47,36 @@ final class Atlas {
         if (!all.isEmpty()) return all;
         File newer = new File(folder(c), INDEX);
         for (int i = 0; i < 2; i++) try (InputStream in = i == 0 ? new FileInputStream(newer) : c.getAssets().open("countries/" + INDEX)) {
-            return all = Country.read(Garage.text(in));
+            List<Country> read = Country.read(Garage.text(in));
+            rules(c, read);
+            return all = read;
         } catch (IOException | JSONException e) {
             if (i == 1) Log.w(HomeActivity.TAG, "countries: " + e);
         }
         return all;
+    }
+
+    /** The signs of each country: as fetched, or as they came with the launcher, whichever are newer. */
+    private static void rules(Context c, List<Country> to) {
+        String came = null, fetched = null;
+        try (InputStream in = c.getAssets().open("countries/" + RULES)) {
+            came = Garage.text(in);
+        } catch (IOException e) {
+            Log.w(HomeActivity.TAG, RULES + ": " + e);
+        }
+        File newer = new File(folder(c), RULES);
+        if (newer.exists()) try (InputStream in = new FileInputStream(newer)) {
+            fetched = Garage.text(in);
+        } catch (IOException e) {
+            Log.w(HomeActivity.TAG, RULES + ": " + e);
+        }
+        boolean first = Country.updated(fetched).compareTo(Country.updated(came)) >= 0;
+        for (String text : first ? new String[]{fetched, came} : new String[]{came, fetched}) if (text != null) try {
+            Country.rules(to, text);
+            return;
+        } catch (JSONException e) {
+            Log.w(HomeActivity.TAG, RULES + ": " + e);
+        }
     }
 
     static Country of(Context c, String id) {
@@ -76,7 +101,7 @@ final class Atlas {
     static void settle(Context c) {
         Country k = of(c, where(c).toLowerCase(java.util.Locale.ROOT));
         if (k == null) k = new Country();
-        if (k.id.equals(Country.now.id) && k.left == Country.now.left && k.exit == Country.now.exit) return;
+        if (k.looks().equals(Country.now.looks())) return;
         Country.now = k;
         Country.changes++;
     }
@@ -89,6 +114,14 @@ final class Atlas {
             if (now.size() < 100) throw new IOException("too short");
             folder(c).mkdirs();
             try (FileOutputStream out = new FileOutputStream(new File(folder(c), INDEX))) { out.write(text.getBytes("UTF-8")); }
+            try {
+                String signs = Fetch.text(PACKS + RULES);
+                Country.rules(now, signs); // only what can be read is kept
+                try (FileOutputStream out = new FileOutputStream(new File(folder(c), RULES))) { out.write(signs.getBytes("UTF-8")); }
+            } catch (IOException | JSONException e) {
+                Log.w(HomeActivity.TAG, RULES + ": " + e); // those that are there stay
+            }
+            rules(c, now);
             all = now;
         } catch (JSONException e) {
             throw new IOException(e);

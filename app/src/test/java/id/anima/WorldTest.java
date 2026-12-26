@@ -21,8 +21,11 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The cameras' geometry, the catalogue as it is in this project, 3D files, and the key for adb. */
@@ -74,6 +77,52 @@ public class WorldTest {
         assertTrue("" + p[0], p[0] < .9f);
         EyeMath.path(true, 1, 3, -300, 4.5f, 1.8f, p);
         assertTrue("" + p[0], p[0] > .9f);
+    }
+
+    /** The countries with their signs, as they come with the launcher. */
+    private static Map<String, Country> signed() throws Exception {
+        List<Country> all = Country.read(text("catalog/countries/index.json"));
+        Country.rules(all, text("catalog/countries/roadsigns.json"));
+        Map<String, Country> by = new HashMap<>();
+        for (Country c : all) by.put(c.id, c);
+        return by;
+    }
+
+    /** Kilometre posts and the signs that warn look as they do in the country. */
+    @Test public void looks() throws Exception {
+        Map<String, Country> by = signed();
+        assertEquals(Country.HOME_POST, by.get("id").post());
+        assertEquals(Country.DIAMOND, by.get("id").warning());
+        assertEquals(Country.WHITE_POST, by.get("de").post());
+        assertEquals(Country.TRIANGLE, by.get("de").warning());
+        assertEquals(Country.GREEN_POST, by.get("cn").post());
+        assertEquals(Country.BLACK_TRIANGLE, by.get("cn").warning());
+        assertEquals(Country.YELLOW_TRIANGLE, by.get("kr").warning());
+        assertEquals(Country.MILE_POST, by.get("us").post());
+        assertEquals("Cikampek", by.get("id").places[0]);
+    }
+
+    /** How far before an exit its signs stand, on each kind of road, and what they say. */
+    @Test public void distances() throws Exception {
+        Map<String, Country> by = signed();
+        int motorway = Route.Way.MOTORWAY, street = Route.Way.LARGE;
+        assertEquals("[1000, 500, 200]", Arrays.toString(by.get("id").boards(motorway)));
+        assertEquals("[1000, 500, 200]", Arrays.toString(new Country().boards(motorway)));
+        assertEquals("[3219, 1609, 805]", Arrays.toString(by.get("us").boards(motorway)));
+        assertEquals("[805, 402, 183]", Arrays.toString(by.get("us").boards(street)));
+        assertEquals("[1609, 805]", Arrays.toString(by.get("gb").boards(motorway)));
+        assertEquals("[2000, 1000, 500]", Arrays.toString(by.get("jp").boards(motorway)));
+        assertEquals("[1000, 500, 200]", Arrays.toString(by.get("jp").boards(street)));
+        assertEquals("[805, 402, 183]", Arrays.toString(by.get("lr").boards(motorway)));
+        assertEquals("2 km", by.get("jp").far(2000));
+        assertEquals("1.5 km", by.get("jp").far(1500));
+        assertEquals("500 m", by.get("jp").far(500));
+        assertEquals("2 MILES", by.get("us").far(3219));
+        assertEquals("1 MILE", by.get("us").far(1609));
+        assertEquals("½ MILE", by.get("us").far(805));
+        assertEquals("600 FT", by.get("us").far(183));
+        assertEquals("1 m", by.get("gb").far(1609));
+        assertEquals("200 yds", by.get("gb").far(183));
     }
 
     @Test public void countries() throws Exception {

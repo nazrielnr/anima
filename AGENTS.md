@@ -3,6 +3,7 @@
 Anima is an Android launcher for car head units: Java 17, no UI framework, custom drawing, OpenGL ES 3 and MapLibre.
 
 - "Map my car", "read my sensors", "this sensor belongs there": follow [docs/AI_MAPPING.md](docs/AI_MAPPING.md) exactly. It keeps the user in the loop.
+- "The signs in my country are different": change `catalog/countries/roadsigns.json`, not the code ([docs/COUNTRIES.md](docs/COUNTRIES.md)).
 - Profiles are described in [docs/PROFILES.md](docs/PROFILES.md), sources of signals in [docs/SENSORS.md](docs/SENSORS.md).
 
 ## Rules

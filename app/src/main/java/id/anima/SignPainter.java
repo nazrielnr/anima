@@ -12,7 +12,7 @@ import java.nio.ByteBuffer;
  * Paints the signs of the road for Gantry. In Indonesia they are made as PM 13/2014 says: over the road the exit on green with its number on
  * white, and what lies straight ahead on blue; between road and ramp both on green; there the round blue arrows and the yellow and black
  * of the obstacle; kilometre posts, and the sign where a toll road begins. Other countries have
- * their own colours and words for them, see Country.
+ * their own colours, words, posts and shapes of warning for them, see Country.
  */
 final class SignPainter {
     /** The picture with the four signs of a fork, points; and where each of them lies in it: left, top, right, bottom. */
@@ -25,7 +25,7 @@ final class SignPainter {
     /** The picture of what is always the same, points, and what lies where in it. */
     static final int FIXED = 512;
     static final float[] TO_LEFT = {2, 2, 126, 126}, TO_RIGHT = {130, 2, 254, 126}, CHEVRONS = {260, 2, 348, 178}, BARRIER = {2, 260, 254, 384}, TOLL = {260, 260, 508, 416};
-    /** Yellow: another road joins from the left, or gets a lane of its own; this one joins another from the left; the road gets narrower; a railway with gates, and without. See Lay.Thing. */
+    /** Warnings, in the country's shape: another road joins from the left, or gets a lane of its own; this one joins another from the left; the road gets narrower; a railway with gates, and without. See Lay.Thing. */
     static final float[][] WARNS = {{2, 130, 126, 254}, {130, 130, 254, 254}, {2, 386, 126, 510}, {130, 386, 254, 510}, {260, 420, 348, 508}, {352, 420, 440, 508}};
     /** The cross at a railway. */
     static final float[] CROSS = {356, 84, 504, 200};
@@ -36,7 +36,7 @@ final class SignPainter {
     /** The picture of a kilometre post. */
     static final int POST_WIDE = 128, POST_HIGH = 192;
 
-    private static final int GREEN = 0xff0b7347, BLUE = 0xff1557b0, WHITE = 0xffffffff, INK = 0xff14171b, YELLOW = 0xfff6b70c, RED = 0xffc8232c, BLACK = 0xff15171a;
+    private static final int GREEN = 0xff0b7347, BLUE = 0xff1557b0, WHITE = 0xffffffff, INK = 0xff14171b, YELLOW = 0xfff6b70c, RED = 0xffc8232c, BLACK = 0xff15171a, AMBER = 0xffffd200;
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -78,12 +78,14 @@ final class SignPainter {
         return t.art;
     }
 
-    ByteBuffer board(Lay.Board b, int metres) {
+    ByteBuffer board(Lay.Board b, int metres) { return points(boardPicture(b, metres)); }
+
+    Bitmap boardPicture(Lay.Board b, int metres) {
         Bitmap p = Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(p);
         String[] ramp = b.ramp != null ? b.ramp.places : b.exit != null ? new String[]{b.exit} : new String[0], on = b.on != null ? b.on.places : b.next != null ? b.next : new String[0];
         String road = number(b.ramp), further = number(b.on);
-        String far = metres < 1000 ? metres + " m" : metres / 1000 + " km";
+        String far = Country.now.far(metres);
         // The one that the route takes is bright; without a route both are.
         boolean takes = !b.guided || b.takes, stays = !b.guided || !b.takes, left = b.left == Country.now.left; // else the board has been worked out in the mirror
         int exit = Country.now.exit, ahead = Country.now.ahead;
@@ -101,7 +103,7 @@ final class SignPainter {
         begin(c, NOSE_ON);
         sign(c, LOW, exit, stays, 0, !left, 1, on, further, null);
         c.restore();
-        return points(p);
+        return p;
     }
 
     private static void begin(Canvas c, float[] at) {
@@ -189,7 +191,9 @@ final class SignPainter {
 
     // ---- what is always the same
 
-    ByteBuffer fixed() {
+    ByteBuffer fixed() { return points(fixedPicture()); }
+
+    Bitmap fixedPicture() {
         Bitmap p = Bitmap.createBitmap(FIXED, FIXED, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(p);
         // Pass at this side.
@@ -234,7 +238,7 @@ final class SignPainter {
         type(46, WHITE, Paint.Align.LEFT);
         c.drawText(Country.now.home() ? "GTO" : "ETC", LANE[0] + 10, 58, text);
         arrow(c, LANE[2] - 28, 41, 56, 180, 0xff2fd06a);
-        return points(p);
+        return p;
     }
 
     /** Two halves of a road that run to the horizon under a bridge: the sign that all countries understand. */
@@ -252,20 +256,30 @@ final class SignPainter {
         c.drawRect(x - 62, y - 29, x + 62, y - 18, fill(WHITE));
     }
 
-    /** A square on its corner, with black lines on it. */
+    /** A square on its corner or a triangle, with black lines on it. */
     private void warn(Canvas c, float[] at, int what) {
         c.save();
         c.translate((at[0] + at[2]) / 2, (at[1] + at[3]) / 2);
         c.scale((at[2] - at[0]) / 124, (at[2] - at[0]) / 124);
-        c.save();
-        c.rotate(45);
-        r.set(-43, -43, 43, 43);
-        c.drawRoundRect(r, 7, 7, fill(YELLOW));
-        r.set(-40, -40, 40, 40);
-        c.drawRoundRect(r, 5, 5, fill(BLACK));
-        r.set(-37, -37, 37, 37);
-        c.drawRoundRect(r, 4, 4, fill(YELLOW));
-        c.restore();
+        int shape = Country.now.warning(), ground = shape == Country.TRIANGLE ? WHITE : YELLOW;
+        if (shape == Country.DIAMOND) {
+            c.save();
+            c.rotate(45);
+            r.set(-43, -43, 43, 43);
+            c.drawRoundRect(r, 7, 7, fill(YELLOW));
+            r.set(-40, -40, 40, 40);
+            c.drawRoundRect(r, 5, 5, fill(BLACK));
+            r.set(-37, -37, 37, 37);
+            c.drawRoundRect(r, 4, 4, fill(YELLOW));
+            c.restore();
+            c.scale(.82f, .82f); // within the black line, also at the corners
+        } else {
+            boolean black = shape == Country.BLACK_TRIANGLE;
+            triangle(c, 1, black ? BLACK : RED);
+            triangle(c, black ? .82f : .74f, ground);
+            c.translate(0, 12); // what is drawn for the square has less room here
+            c.scale(.68f, .68f);
+        }
         if (what == Lay.Thing.JOINS) { // the same as joining, seen from the other road
             c.rotate(27);
             c.scale(-1, 1);
@@ -280,7 +294,7 @@ final class SignPainter {
             c.drawRect(-21, -22, -13, -6, fill(BLACK));
             c.drawRect(3, -28, 30, -23, fill(BLACK));
             for (int i = 0; i < 3; i++) c.drawCircle(-18 + i * 18, 16, 7, fill(BLACK));
-            c.drawRect(11, -18, 22, -8, fill(YELLOW));
+            c.drawRect(11, -18, 22, -8, fill(ground));
         } else if (what == Lay.Thing.NARROW) {
             for (int i = -1; i < 2; i += 2) {
                 path.moveTo(i * 13, 33);
@@ -295,19 +309,45 @@ final class SignPainter {
             }
         } else {
             boolean own = what == Lay.Thing.ADDED;
-            up(own ? 14 : 5, 35);
-            if (own) up(-12, 6);
+            if (own) c.translate(3, 0); // two lanes side by side, in the middle
+            float foot = own ? 28 : 34;
+            // One painted after the other: in one shape, what lies over each other would be left open.
+            up(own ? 14 : 5, own ? 29 : 35);
+            c.drawPath(path, fill(BLACK));
+            path.reset();
+            if (own) {
+                up(-12, 6);
+                c.drawPath(path, fill(BLACK));
+                path.reset();
+            }
             // From the left below into it.
-            float to = own ? -12 : 5, y = own ? 4 : -8;
+            float to = own ? -12 : 5, y = own ? 2 : -8;
             path.moveTo(to - 4.5f, y);
-            path.cubicTo(to - 4.5f, y + 14, to - 19, y + 16, to - 19, 34);
-            path.lineTo(to - 9, 34);
+            path.cubicTo(to - 4.5f, y + 14, to - 19, y + 16, to - 19, foot);
+            path.lineTo(to - 9, foot);
             path.cubicTo(to - 9, y + 22, to + 4.5f, y + 18, to + 4.5f, y);
             path.close();
             if (own) for (int i = 0; i < 3; i++) c.drawRect(-.5f, -34 + i * 13, 2.5f, -26 + i * 13, fill(BLACK));
         }
         c.drawPath(path, fill(BLACK));
         c.restore();
+    }
+
+    /** With a rounded corner above; part: how much of it, around its middle. */
+    private void triangle(Canvas c, float part, int color) {
+        float middle = 12;
+        path.reset();
+        path.moveTo(0, middle - 66 * part);
+        path.lineTo(57 * part, middle + 33 * part);
+        path.lineTo(-57 * part, middle + 33 * part);
+        path.close();
+        Paint p = fill(color);
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeWidth(8 * part);
+        c.drawPath(path, p);
+        p.setStyle(Paint.Style.FILL);
+        path.reset();
     }
 
     /** An arrow that points up, from there. */
@@ -342,7 +382,9 @@ final class SignPainter {
         c.restore();
     }
 
-    ByteBuffer gate(String name) {
+    ByteBuffer gate(String name) { return points(gatePicture(name)); }
+
+    Bitmap gatePicture(String name) {
         Bitmap p = Bitmap.createBitmap(GATE_WIDE, GATE_HIGH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(p);
         String s = ((Country.now.home() ? "GERBANG TOL " : "") + name).trim().toUpperCase(java.util.Locale.ROOT);
@@ -351,27 +393,66 @@ final class SignPainter {
         float wide = text.measureText(s);
         if (wide > GATE_WIDE - 12) text.setTextSize(size *= Math.max(.6f, (GATE_WIDE - 12) / wide));
         c.drawText(fit(s, GATE_WIDE - 8), GATE_WIDE / 2f, GATE_HIGH / 2f + size * .36f, text);
-        return points(p);
+        return p;
     }
 
-    ByteBuffer post(int km, String way) {
+    ByteBuffer post(int km, String way) { return points(postPicture(km, way)); }
+
+    Bitmap postPicture(int km, String way) {
         Bitmap p = Bitmap.createBitmap(POST_WIDE, POST_HIGH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(p);
-        r.set(2, 2, POST_WIDE - 2, POST_HIGH - 2);
-        c.drawRoundRect(r, 12, 12, fill(INK));
-        r.set(6, 6, POST_WIDE - 6, POST_HIGH - 6);
-        c.drawRoundRect(r, 9, 9, fill(WHITE));
-        c.save();
-        c.clipRect(0, 138, POST_WIDE, POST_HIGH);
-        c.drawRoundRect(r, 9, 9, fill(GREEN));
-        c.restore();
-        type(33, INK, Paint.Align.CENTER);
-        c.drawText(Country.now.home() ? "KM" : "km", POST_WIDE / 2f, 43, text);
-        type(km > 99 ? 60 : 74, INK, Paint.Align.CENTER);
-        c.drawText(String.valueOf(km), POST_WIDE / 2f, km > 99 ? 109 : 114, text);
-        type(40, WHITE, Paint.Align.CENTER);
-        c.drawText(way, POST_WIDE / 2f, 176, text);
-        return points(p);
+        int kind = Country.now.post();
+        String number = String.valueOf(km);
+        float size = km > 99 ? 60 : 74;
+        if (kind == Country.HOME_POST) {
+            board(c, 2, POST_HIGH - 2, INK, WHITE);
+            c.save();
+            c.clipRect(0, 138, POST_WIDE, POST_HIGH);
+            c.drawRoundRect(r, 9, 9, fill(GREEN));
+            c.restore();
+            word(c, "KM", 33, INK, 43);
+            word(c, number, size, INK, km > 99 ? 109 : 114);
+            word(c, way, 40, WHITE, 176);
+        } else if (kind == Country.WIDE_POST) { // wide and low, with the number alone
+            board(c, 30, 130, WHITE, GREEN);
+            word(c, number, size, WHITE, 80 + size * .36f);
+        } else if (kind == Country.BRITISH_POST) { // which carriageway, and how far, without a unit
+            board(c, 2, 170, WHITE, BLUE);
+            word(c, way, 52, AMBER, 66);
+            word(c, number, size * .9f, AMBER, 142);
+        } else if (kind == Country.INDIAN_POST) {
+            r.set(2, 2, POST_WIDE - 2, POST_HIGH - 2);
+            c.drawRoundRect(r, 56, 56, fill(INK));
+            r.set(6, 6, POST_WIDE - 6, POST_HIGH - 6);
+            c.drawRoundRect(r, 52, 52, fill(WHITE));
+            c.save();
+            c.clipRect(0, 0, POST_WIDE, 78);
+            c.drawRoundRect(r, 52, 52, fill(YELLOW));
+            c.restore();
+            word(c, "km", 33, INK, 54);
+            word(c, number, size, INK, 148);
+        } else {
+            boolean white = kind == Country.WHITE_POST;
+            int ink = white ? INK : WHITE;
+            board(c, 2, 160, ink, white ? WHITE : kind == Country.BLUE_POST ? BLUE : GREEN);
+            word(c, kind == Country.MILE_POST ? "MILE" : "km", 33, ink, 45);
+            word(c, number, size, ink, km > 99 ? 118 : 123);
+        }
+        return p;
+    }
+
+    /** A plate across the whole picture, from top to bottom, with its rim; r is then what lies inside the rim. */
+    private void board(Canvas c, float top, float bottom, int rim, int color) {
+        r.set(2, top, POST_WIDE - 2, bottom);
+        c.drawRoundRect(r, 12, 12, fill(rim));
+        r.set(6, top + 4, POST_WIDE - 6, bottom - 4);
+        c.drawRoundRect(r, 9, 9, fill(color));
+    }
+
+    /** One line in the middle of a post. */
+    private void word(Canvas c, String s, float size, int color, float base) {
+        type(size, color, Paint.Align.CENTER);
+        c.drawText(s, POST_WIDE / 2f, base, text);
     }
 
     // ----
