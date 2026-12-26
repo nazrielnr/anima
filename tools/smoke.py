@@ -58,7 +58,7 @@ def main():
         text = log()
         if not broken(text):
             adb("shell", f"{HOME} --ei storm {a.rounds} --ei seed {a.seed}")
-            until = time.time() + 30 + 12 * a.rounds
+            until = time.time() + 60 + 30 * a.rounds  # without a graphics chip everything takes its time
             while time.time() < until and "over:" not in text and not broken(text):
                 time.sleep(2)
                 text = log()

@@ -87,7 +87,8 @@ jobs:
           cores: 4
           ram-size: 3072M
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Not swiftshader_indirect: with Android 14 the whole emulator dies as soon as an app draws in 3D.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: python3 tools/smoke.py apk/app-universal-debug.apk --rounds 6 --wait 25
       - uses: actions/upload-artifact@v7

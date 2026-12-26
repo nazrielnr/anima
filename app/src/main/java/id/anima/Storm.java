@@ -19,7 +19,9 @@ import java.util.Random;
  */
 final class Storm {
     static final String TAG = "AnimaStorm";
-    private static final long REST_MS = 3500;
+    /** The motion has this many seconds to come to rest, by its own time: a unit that draws slowly is not wrong. But at some time it has to be over. */
+    private static final float REST = 3.5f;
+    private static final long MOST_MS = 20_000;
 
     interface Home {
         Stage stage();
@@ -48,6 +50,7 @@ final class Storm {
     private final Deque<String> did = new ArrayDeque<>();
     private int round, left, bad;
     private long since;
+    private float passed;
     boolean over;
     /** A finger on the screen: where it is, where it goes, in how many steps. */
     private float x, y, toX, toY;
@@ -84,6 +87,7 @@ final class Storm {
         }
         if (left-- <= 0) {
             since = SystemClock.uptimeMillis();
+            passed = home.stage().passed;
             main.postDelayed(this::look, 300);
             return;
         }
@@ -187,7 +191,7 @@ final class Storm {
         String wrong = home.moves();
         if (wrong == null) wrong = home.wrong();
         else wrong = "never comes to rest: " + wrong;
-        if (wrong != null && SystemClock.uptimeMillis() - since < REST_MS) {
+        if (wrong != null && home.stage().passed - passed < REST && SystemClock.uptimeMillis() - since < MOST_MS) {
             main.postDelayed(this::look, 200);
             return;
         }

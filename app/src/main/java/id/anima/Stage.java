@@ -279,6 +279,9 @@ final class Stage {
     boolean away() { return !splitHeld && (split == HOME || splitTo == HOME && split < NEARLY); }
     private static final float NEARLY = .01f;
 
+    /** Seconds that the motion has had. Where a picture takes longer than a step may be, that is less than the clock says. */
+    float passed;
+
     /** All is where it belongs. */
     boolean rests() { return !splitHeld && split == splitTo && (split != BOTH || line == rest()) && panes.still(); }
 
@@ -406,6 +409,7 @@ final class Stage {
 
     int step(float dt, CarState s, long now) {
         dt = Mat.clamp(dt, 0, .05f);
+        passed += dt;
         boolean moving = false;
 
         if (s.map != map) {
