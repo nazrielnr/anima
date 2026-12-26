@@ -120,6 +120,7 @@ public final class HomeActivity extends Activity implements HudView.Actions, Nav
         Settle.all(this);
         settled = Settle.changes;
         fake = FakeCar.wanted(this, getIntent());
+        Garage.mend(this);
         Profile profile = Garage.now(this);
         Settle.car(this, profile);
         bar();

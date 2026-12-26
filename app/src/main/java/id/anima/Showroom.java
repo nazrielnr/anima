@@ -1,6 +1,7 @@
 package id.anima;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -114,6 +115,19 @@ final class Showroom {
         }
     }
 
+    /**
+     * Whether the car's mapping can be used on a head unit of this family: there are signals, and they were heard on the same kind of unit. Else only what is said
+     * about the car itself counts, and the signals stay as the unit is read.
+     */
+    static boolean reads(Car car, String family) { return !car.signals.isEmpty() && car.unit.toLowerCase(Locale.ROOT).contains(family); }
+
+    /** The part of a car's profile that is about the car and not about how it is heard. */
+    static JSONObject about(String profile) throws JSONException {
+        JSONObject out = new JSONObject(profile);
+        for (String k : new String[]{"id", "extends", "sources", "note"}) out.remove(k);
+        return out;
+    }
+
     /** Not for the UI thread. Fetches all that belongs to the car and makes it the one that counts; returns what went wrong without being in the way, or null. */
     static String take(Context c, Car car, Fetch.Progress p) throws IOException {
         String profile = null;
@@ -149,8 +163,20 @@ final class Showroom {
                 if (last != null) model = ""; // the car runs without it, with the shape that its profile names
             }
         }
-        String id = Garage.take(c, profile);
-        Prefs.of(c).edit().putString(Prefs.PROFILE, id).putString(Prefs.MODEL, model).remove(Prefs.MODEL_TURN).putString(Prefs.CAR, car.id + "@" + car.profileSum).remove(Prefs.CHANGES).commit();
+        SharedPreferences p0 = Prefs.of(c);
+        SharedPreferences.Editor e = p0.edit().putString(Prefs.MODEL, model).remove(Prefs.MODEL_TURN);
+        try {
+            if (reads(car, HeadUnit.family(c))) e.putString(Prefs.PROFILE, Garage.take(c, profile)).remove(Prefs.CAR_SPEC);
+            else {
+                // a profile that came with the car taken before goes with it; one that the user has chosen stays
+                String before = p0.getString(Prefs.CAR, "");
+                if (before.startsWith(p0.getString(Prefs.PROFILE, Garage.AUTO) + "@")) e.remove(Prefs.PROFILE);
+                e.putString(Prefs.CAR_SPEC, about(profile).toString());
+            }
+        } catch (JSONException bad) {
+            throw new IOException(bad);
+        }
+        e.putString(Prefs.CAR, car.id + "@" + car.profileSum).commit(); // what the user has mapped stays: it is the same car and the same unit
         return last == null ? null : Lang.f("Profil dipakai, tetapi model 3D gagal diunduh: %s", last.getMessage());
     }
 

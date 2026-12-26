@@ -24,7 +24,7 @@ Parts of OpenJDK for older Android versions (desugar_jdk_libs): GNU General Publ
 
 FONT, SIGNS AND VOICE
 Geist: SIL Open Font License 1.1. Copyright 2026 The Geist Project Authors.
-Signs of car makers: Simple Icons, CC0 1.0. Names and signs belong to their owners, who have nothing to do with Anima.
+Signs of car makers: Simple Icons, CC0 1.0; car-brand-logos, MIT, Copyright (c) 2026 vehiclespecs.io; Cardog Icons, MIT, Copyright (c) 2024 Cardog. Names and signs belong to their owners, who have nothing to do with Anima.
 Recorded voice: made with Supertonic 3 by Supertone Inc., whose model is under the BigScience Open RAIL-M licence.
 
 APACHE LICENSE 2.0

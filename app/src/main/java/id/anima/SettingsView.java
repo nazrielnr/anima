@@ -279,19 +279,6 @@ final class SettingsView extends SidePanel {
             showroom.draw(s, inner.length() > 8 ? inner.substring(8) : "");
             return;
         }
-        if ("profile".equals(inner)) {
-            s.note(Lang.t("Profil menentukan dari mana sinyal mobil dibaca. Pilih yang cocok, atau \"Otomatis\" agar dikenali dari head unit."));
-            String now = text(Prefs.PROFILE, Garage.AUTO);
-            choose(s, "auto", Lang.t("Otomatis"), HeadUnit.name(c) + " → " + HeadUnit.profile(c), now.equals(Garage.AUTO), () -> profile(Garage.AUTO));
-            for (Garage.Entry e : garage()) choose(s, "p" + e.id, e.name, (e.own ? Lang.t("Profil sendiri") + " · " : "") + (e.note == null || e.note.isEmpty() ? e.id : Lang.t(e.note)), now.equals(e.id), () -> profile(e.id));
-            s.gap(10);
-            s.buttons("load", new String[]{Lang.t("Impor profil (.json)"), Lang.t("Bagikan profil ini")}, false, i -> {
-                if (i == 0) host.choose(Take.PROFILE);
-                else give();
-            });
-            s.note(Lang.f("Berkas juga bisa disalin langsung ke %s", Garage.folder(c).getPath()));
-            return;
-        }
         if ("model".equals(inner)) {
             String now = text(Prefs.MODEL, "");
             choose(s, "own", Lang.t("Sesuai profil"), Cars.name(Vehicle.now.model), now.isEmpty(), () -> put(Prefs.MODEL, "", MODEL));
@@ -315,14 +302,15 @@ final class SettingsView extends SidePanel {
             });
             return;
         }
-        s.row("catalog", Icons.PEOPLE, Lang.t("Pilih mobilmu"), Lang.t("Dari komunitas"), () -> into("catalog", Lang.t("Pilih mobilmu")));
-        s.row("profile", Icons.CAR, Lang.t("Profil mobil"), Vehicle.now.name.isEmpty() ? Lang.t("Umum") : Vehicle.now.name, () -> into("profile", Lang.t("Profil mobil")));
-        s.row("model", Icons.CUBE, Lang.t("Model 3D"), Cars.name(text(Prefs.MODEL, "").isEmpty() ? Vehicle.now.model : text(Prefs.MODEL, "")), () -> into("model", Lang.t("Model 3D")));
-        s.gap(8);
+        boolean chosen = prefs.contains(Prefs.CAR_SPEC) || !text(Prefs.PROFILE, Garage.AUTO).equals(Garage.AUTO);
+        s.row("catalog", Icons.CAR, chosen && !Vehicle.now.name.isEmpty() ? Vehicle.now.name : Lang.t("Belum dipilih"), Lang.t("Bentuk, tangki, dan transmisi"), Lang.t("Ganti"), () -> into("catalog", Lang.t("Ganti mobil")), theme.ink);
+        s.heading(Lang.t("Tampilan"));
         int paint = Vehicle.color(text(Prefs.PAINT, null), 0) & 0xffffff, at = 0;
         for (int i = 1; i < PAINTS.length; i++) if (PAINTS[i] == paint && text(Prefs.PAINT, null) != null) at = i;
         s.swatches("paint", Lang.t("Warna bodi"), PAINTS, at, Vehicle.now.paint, i -> put(Prefs.PAINT, i == 0 ? null : String.format(Locale.ROOT, "#%06x", PAINTS[i]), MODEL));
-        pick(s, Prefs.TRANSMISSION, "Transmisi", "auto", new String[]{"auto", "automatic", "manual"}, new String[]{"Sesuai profil", "Otomatis", "Manual"}, SOURCES);
+        s.row("model", Icons.CUBE, Lang.t("Model 3D"), Cars.name(text(Prefs.MODEL, "").isEmpty() ? Vehicle.now.model : text(Prefs.MODEL, "")), () -> into("model", Lang.t("Model 3D")));
+        s.heading(Lang.t("Spesifikasi"));
+        pick(s, Prefs.TRANSMISSION, "Transmisi", "auto", new String[]{"auto", "automatic", "manual"}, new String[]{"Sesuai mobil", "Otomatis", "Manual"}, SOURCES);
         if (Vehicle.now.manual) s.choice("gears", Lang.t("Jumlah gigi maju"), new String[]{"4", "5", "6", "7"}, Vehicle.now.steps - 4, i -> put(Prefs.GEAR_COUNT, i + 4, LOOK));
         s.heading(Lang.t("Angka di layar mobil"));
         for (int i = 0; i < Reading.ROW; i++) {
@@ -332,6 +320,21 @@ final class SettingsView extends SidePanel {
         }
         s.gap(14);
         toggle(s, Prefs.DEMO, "Mode demo", "Launcher memakai mobil pura-pura, untuk mencoba tanpa mobil.", false, ALL);
+    }
+
+    /** How the signals are read: that is about the head unit, so it stands with the sensors. */
+    void profiles(Sheet s) {
+        Context c = getContext();
+        s.note(Lang.t("Ini soal head unit, bukan mobilnya. Biarkan \"Otomatis\" kecuali sensor tidak terbaca."));
+        String now = text(Prefs.PROFILE, Garage.AUTO);
+        choose(s, "auto", Lang.t("Otomatis"), HeadUnit.name(c) + " → " + HeadUnit.profile(c), now.equals(Garage.AUTO), () -> profile(Garage.AUTO));
+        for (Garage.Entry e : garage()) choose(s, "p" + e.id, e.name, (e.own ? Lang.t("Profil sendiri") + " · " : "") + (e.note == null || e.note.isEmpty() ? e.id : Lang.t(e.note)), now.equals(e.id), () -> profile(e.id));
+        s.gap(10);
+        s.buttons("load", new String[]{Lang.t("Impor profil (.json)"), Lang.t("Bagikan profil ini")}, false, i -> {
+            if (i == 0) host.choose(Take.PROFILE);
+            else give();
+        });
+        s.note(Lang.f("Berkas juga bisa disalin langsung ke %s", Garage.folder(c).getPath()));
     }
 
     private List<Garage.Entry> garage;
@@ -348,8 +351,7 @@ final class SettingsView extends SidePanel {
     void taken() { garage = null; }
 
     private void profile(String id) {
-        prefs.edit().remove(Prefs.CAR).commit();
-        prefs.edit().remove(Prefs.CHANGES).commit(); // they were made for the other one
+        if (!prefs.contains(Prefs.CAR_SPEC)) prefs.edit().remove(Prefs.CAR).commit(); // that car was one with its profile
         put(Prefs.PROFILE, id, MODEL | SOURCES | LOOK);
     }
 

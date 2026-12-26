@@ -1,6 +1,6 @@
 # The catalog of cars
 
-Cars that somebody has already mapped, for everybody else with the same one. The launcher shows them under *Settings → Car → Choose your car*. The list comes with the app and is renewed from this folder, so a car that is merged here reaches all users without a new version.
+Cars that somebody has already mapped, for everybody else with the same one. The launcher shows them under *Settings → Car → Change*. The list comes with the app and is renewed from this folder, so a car that is merged here reaches all users without a new version.
 
 | Status | Means |
 |---|---|
@@ -12,7 +12,7 @@ Right now two cars are proven or mapped, the Chevrolet Trax and the Geely EX2. A
 
 ## Hand in your car
 
-**From the launcher**: *Settings → Car → Choose your car → Share my car*. It makes a zip file and opens the form for it. No account besides GitHub's is needed.
+**From the launcher**: *Settings → Car → Change → My car is not here → Share my car*. It makes a zip file and opens the form for it. No account besides GitHub's is needed.
 
 **From the computer**, after [mapping](../docs/SENSORS.md):
 

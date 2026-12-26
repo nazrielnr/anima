@@ -34,7 +34,7 @@ GPS is always there as the last resort for speed, direction and altitude, so Ani
 adb is the easiest way by far, because a computer hears all of these sources at the same time and can keep, compare and search what it hears.
 
 1. **Switch on developer options** on the head unit: Settings → About → tap *Build number* seven times. Some makers hide it behind a factory code; the seller usually knows it.
-2. **Switch on USB debugging**, or *ADB over network* / *Wireless debugging* if there is one. Anima shows both and a shortcut to them under *Settings → Sensors → Through ADB from a computer*.
+2. **Switch on USB debugging**, or *ADB over network* / *Wireless debugging* if there is one. Anima shows both and a shortcut to them under *Settings → Sensors → A sensor is not heard? → Over ADB from a computer*.
 3. **Install adb** on the computer: [Android platform-tools](https://developer.android.com/tools/releases/platform-tools).
 4. **Connect.** By network, with computer and unit in the same Wi-Fi (a phone's hotspot does it):
 
@@ -130,7 +130,7 @@ What a rule can say is in [PROFILES.md](PROFILES.md#rules).
 
 ## Without a computer
 
-*Settings → Sensors → Here, with the guide* does the same search inside Anima. It is meant as a fallback: it hears the unit's settings and whatever sources the profile already names. If the profile names none, *Look for a CAN box in the system log* finds the right log first.
+*Settings → Sensors → A sensor is not heard? → Here, with the guide* does the same search inside Anima. It is meant as a fallback: it hears the unit's settings and whatever sources the profile already names. If the profile names none, *Look for a CAN box in the system log* finds the right log first.
 
 The log needs a permission that only adb can give. Anima asks the unit's own adb service for it, so a unit with ADB switched on needs no computer; otherwise run once:
 

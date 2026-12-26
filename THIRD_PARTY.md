@@ -25,7 +25,7 @@ The last two rows come along with MapLibre.
 | `app/src/main/assets/nav/lookups.dat`, `mobil.brf` | BRouter; the profile has been changed | MIT |
 | `app/src/main/assets/nav/id-*.zip` | made from OpenStreetMap by `tools/countries.py` | ODbL 1.0, © OpenStreetMap contributors |
 | `catalog/countries/index.json` | BRouter's road data, borders from [Natural Earth](https://www.naturalearthdata.com) | public domain |
-| `app/src/main/assets/brands.json` | [Simple Icons](https://simpleicons.org) | CC0 1.0 for the drawings |
+| `app/src/main/assets/brands.json` | [Simple Icons](https://simpleicons.org); those it lacks from [car-brand-logos](https://github.com/vehiclespecs/brand-logos) (© 2026 vehiclespecs.io) and [Cardog Icons](https://www.npmjs.com/package/@cardog-icons/core), traced into one colour | CC0 1.0 (Simple Icons), MIT (the other two) for the drawings |
 | `app/src/main/assets/voice/*.wav` | made with Supertonic 3 by Supertone | the model is under the BigScience Open RAIL-M licence |
 | `app/src/main/assets/cars/*.bin` | made for this project; the five without a name of a maker by `tools/model` | Apache 2.0 |
 
