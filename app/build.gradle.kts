@@ -89,7 +89,7 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
     // The real one: Android's own does nothing in a unit test.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
     // Android's own drawing on the PC, for the pictures above.
     if (preview) testImplementation("org.robolectric:robolectric:4.18.1")
 }
