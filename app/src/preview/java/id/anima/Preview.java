@@ -86,7 +86,7 @@ public class Preview {
 
     private void settings(String mode, boolean night) throws Exception {
         SettingsView v = new SettingsView(activity, theme, host(), frame());
-        String[] pages = night ? new String[]{"car", "sensors", "sensors/help", "sensors/profile", "car/catalog", "car/catalog/make/toyota", "car/catalog/make/chevrolet", "car/catalog/type/toyota/avanza", "car/catalog/type/toyota/fortuner", "car/catalog/type/chevrolet/trax", "car/catalog/none", "look", "cards", "bars", "power", "map", "country", "units", "camera", "buttons", "apps", "about", "about/licences", "look/splash", "car/model", "cards/add"}
+        String[] pages = night ? new String[]{"car", "sensors", "sensors/help", "sensors/profile", "car/catalog", "car/catalog/make/toyota", "car/catalog/make/chevrolet", "car/catalog/type/toyota/avanza", "car/catalog/type/toyota/fortuner", "car/catalog/type/chevrolet/trax", "car/catalog/none", "look", "cards", "bars", "power", "map", "country", "country/list", "units", "camera", "buttons", "apps", "about", "about/licences", "look/splash", "car/model", "cards/add"}
                 : new String[]{"car", "look", "apps"};
         add(v, WIDE, HIGH);
         MapStore maps = bare(MapStore.class); // the real one needs the map's native code

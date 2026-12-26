@@ -33,6 +33,9 @@ final class Country {
 
     boolean home() { return id.equals("id"); }
 
+    /** Everything is there: what its signs say, its toll roads, and signs that have been worked out for it, down to the names on the pictures in the settings. */
+    boolean full() { return signs > 0 && tolls > 0 && places != null; }
+
     // ---- how its road signs are, as catalog/countries/roadsigns.json says. Until that has been read: as at home.
 
     /** How a sign that warns looks: a yellow square on its corner, or a triangle, red at its edge on white or on yellow, or black on yellow. */

@@ -103,6 +103,18 @@ public class WorldTest {
     }
 
     /** How far before an exit its signs stand, on each kind of road, and what they say. */
+    @Test public void full() throws Exception {
+        Map<String, Country> by = signed();
+        assertTrue(by.get("id").full());
+        Country japan = by.get("jp"), chad = by.get("td");
+        japan.signs = chad.signs = 1000;
+        japan.tolls = 0;
+        assertFalse(japan.full());
+        japan.tolls = chad.tolls = 1000;
+        assertTrue(japan.full());
+        assertFalse(chad.full()); // nobody has worked out its signs
+    }
+
     @Test public void distances() throws Exception {
         Map<String, Country> by = signed();
         int motorway = Route.Way.MOTORWAY, street = Route.Way.LARGE;

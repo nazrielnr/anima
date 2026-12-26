@@ -24,7 +24,7 @@ jobs:
     steps:
       - id: codes
         env:
-          WANTED: ${{ inputs.codes || 'id my sg bn ph th vn kh au nz jp gb ie de at ch nl be fr es pt it pl' }}
+          WANTED: ${{ inputs.codes || 'id my sg bn ph th vn kh au nz jp gb ie de at ch nl be fr es pt it pl lu dk se no fi cz sk hu si hr rs ro bg gr ua ru ee lv lt tr il sa ae qa kw om bh in pk bd lk cn hk mo tw kr us ca mx br ar cl co pe za eg ma' }}
         run: |
           list=$(tr 'A-Z,' 'a-z ' <<< "$WANTED" | tr -s ' ' '\n' | grep -E '^[a-z]{2}$' | sort -u | jq -R . | jq -sc .)
           [ "$list" != "[]" ] || { echo "::error::no country in \"$WANTED\""; exit 1; }
@@ -45,6 +45,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
       - name: Fetch and filter
         run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android # room for the largest extracts, 12 GB
           curl -fsSL --retry 3 -A "Anima country tool" -o all.osm.pbf "$(python3 tools/countries.py where "$CODE")"
           osmium tags-filter all.osm.pbf -o some.osm \
             w/highway=motorway w/turn:lanes,turn:lanes:forward,turn:lanes:backward \

@@ -74,8 +74,21 @@ final class CountryPage {
         java.text.Collator order = java.text.Collator.getInstance(Lang.locale());
         all.sort((a, b) -> order.compare(a.title(), b.title()));
         String w = words.toLowerCase(Locale.ROOT);
+        all.removeIf(k -> !(k.name + " " + k.en + " " + k.own + " " + k.id).toLowerCase(Locale.ROOT).contains(w));
+        group(s, all, true, now);
+        group(s, all, false, now);
+    }
+
+    /** Those of the list for which everything is there, or the others. */
+    private void group(Sheet s, List<Country> all, boolean full, String now) {
+        boolean first = true;
         for (Country k : all) {
-            if (!(k.name + " " + k.en + " " + k.own + " " + k.id).toLowerCase(Locale.ROOT).contains(w)) continue;
+            if (k.full() != full) continue;
+            if (first) {
+                s.heading(Lang.t(full ? "Didukung penuh" : "Data belum lengkap"));
+                if (!full) s.note(Lang.t("Peta tetap bisa dipakai. Petunjuk arah, gerbang tol, atau patok kilometernya belum tersedia."));
+                first = false;
+            }
             if (!s.seen(s.y, 80)) { // two hundred of them: only what is seen is made
                 s.y += Sheet.ROW + 16;
                 continue;

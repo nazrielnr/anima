@@ -333,7 +333,7 @@ def tolls(ways, nodes, unit=1000):
                     here.append((n, exit_name(t)))
                     if re.fullmatch(r"\d+", ref(t)):
                         marks.append((at / unit, int(ref(t))))
-                elif t.get("highway") == "milestone" and re.fullmatch(r"\d+(\.\d+)?( ?km)?", t["distance"]):
+                elif t.get("highway") == "milestone" and re.fullmatch(r"\d+(\.\d+)?( ?km)?", t.get("distance", "")):  # many are mapped without their number
                     marks.append((at / unit, float(t["distance"].replace("km", "")) * (1000 / unit if "km" in t["distance"] else 1)))
             at += p.along[-1]
         for i, (n, name) in enumerate(here):
@@ -397,13 +397,18 @@ def tolls(ways, nodes, unit=1000):
     return pack
 
 
+# Countries that Geofabrik has without naming their letters.
+WITHIN = {"SA": "gcc-states", "HK": "hong-kong", "MO": "macau"}
+
+
 def where(code):
     """The smallest extract that has all of the country."""
     all = [f["properties"] for f in json.loads(get("https://download.geofabrik.de/index-v1-nogeom.json"))["features"]]
-    fits = [p for p in all if code.upper() in p.get("iso3166-1:alpha2", []) and "pbf" in p["urls"]]
+    own = WITHIN.get(code.upper())
+    fits = [p for p in all if (p["id"] == own if own else code.upper() in p.get("iso3166-1:alpha2", [])) and "pbf" in p["urls"]]
     if not fits:
         sys.exit(f"no extract for {code}")
-    return min(fits, key=lambda p: len(p["iso3166-1:alpha2"]))["urls"]["pbf"]
+    return min(fits, key=lambda p: len(p.get("iso3166-1:alpha2", [])))["urls"]["pbf"]
 
 
 def main():

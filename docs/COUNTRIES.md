@@ -37,6 +37,8 @@ What a country does not say is taken from `default`.
 
 `boards` names the kinds of road `motorway`, `primary` (also trunk), `secondary` (also tertiary), `local`, and `road` for every kind that is not named. A distance is a number of metres, or a text with `m`, `km`, `mi`, `ft` or `yd`, such as `"0.5mi"`. A country may have any number of them. The launcher looks as far ahead as the farthest one needs, so a very long one costs time on the head unit.
 
+The list of countries in the settings begins with those that are fully supported: a sign pack and a toll pack in `index.json`, and `places` here. All others follow under *Data belum lengkap*. A country moves up by itself once it has all three.
+
 A new country needs only a new entry. A new shape of a sign or a post, or another kind of road, needs code (`SignPainter`, `Country`).
 
 Change `updated` to the day of the change: the launcher takes the newer of the file that came with it and the one it has fetched from the release `countries`. The workflow below puts the file there.
