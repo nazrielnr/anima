@@ -100,7 +100,7 @@ def sentences():
                     all.setdefault(k[1], set()).add(f.stem)
     for f in sorted(PROFILES.glob("*.json")):  # a name that is a make's stays as it is
         o = json.loads(f.read_text(encoding="utf-8"))
-        for t in [o.get("note"), o.get("name") if f.stem in ("generic", "nwd") else None] + [x.get("name") for x in o.get("signals", [])]:
+        for t in [o.get("note"), o.get("name") if f.stem in ("generic", "nwd", "fyt") else None] + [x.get("name") for x in o.get("signals", [])]:
             if t and words(t):
                 all.setdefault(t, set()).add(f.name)
     return {json.loads('"' + k.replace("\\'", "'") + '"'): v for k, v in all.items()}

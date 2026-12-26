@@ -162,6 +162,9 @@ final class Rule {
 
     private boolean lever() { return signal != null && signal.kind == 'g'; }
 
+    /** Whether this rule reads bytes: then it says which messages it is about. */
+    boolean framed() { return when.length > 0; }
+
     /** Whether this rule is about messages like b, of which the first n bytes count. */
     boolean fits(byte[] b, int n) {
         if (when.length > n) return false;

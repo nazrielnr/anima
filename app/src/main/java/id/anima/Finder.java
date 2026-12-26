@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Finds out which part of which message tells something: the user brings the car into one state after the other, all messages of each are kept, and
- * what differs exactly as the states do is offered. Nothing is taken over before the user has tried it, see Lab. No Android classes, so the PC can test it.
+ * what differs exactly as the states do is offered. The launcher has no screen for it; tools/rules.py does the same on a computer. No Android classes, so the PC can test it.
  */
 final class Finder {
     /** On or off, one of several places, or a number that the user reads from the dashboard. */

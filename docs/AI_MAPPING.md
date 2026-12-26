@@ -18,7 +18,7 @@ You, the assistant, hear the car through `tools/probe.py`. The user has the hand
 
 **1. Look.** `python tools/probe.py doctor`. If adb is not connected, take the user through [Connect adb](SENSORS.md#connect-adb). Ask before `grant`: it gives Anima the right to read the log.
 
-**2. Ask about the car**: make, model, year, automatic or manual and how many gears, petrol, hybrid or electric, tank size. Look into `catalog/cars` whether it is there already. Then `start` and put the numbers into `car` in `mapping/profile.json`.
+**2. Ask about the car**: make, model, year, automatic or manual and how many gears, petrol, hybrid or electric, tank size. Look into `catalog/cars` whether it is there already. Then `start --name "Toyota Avanza 2020"` with their make, model and year, and put the numbers into `car` in `mapping/profile.json`, with `brand` (an id from `app/src/main/assets/brands.json`) and `model` (the 3D shape). The name is what the user reads under *Settings → Car*, as **Custom · Toyota Avanza 2020**; see [the car](PROFILES.md#the-car) for the keys.
 
 **3. Find the source.** Tell the user what to move, then `scan --seconds 20`. Explain in one sentence what you see and propose the source: *"The log `Can` has 5 kinds of messages and changes with the door. Shall I use it?"*
 
@@ -39,7 +39,7 @@ For the lever: *"P, then R, N, D, then P again; hold each for five seconds"*. Wi
 
 **5. When a sensor is not found**, try once more with other states, then look at `watch`. If nothing moves, say so and ask: *"This unit does not seem to get the parking brake. Shall I switch it off in the launcher?"* On yes: `off handbrake`.
 
-**6. Into the launcher.** Ask, then `check`, `push` and `state`. Let the user compare the screen with the car. Fix what is wrong before going on.
+**6. Into the launcher.** Ask, then `check`, `push` and `state`. The car now stands under *Settings → Car* as **Custom ·** its name, in place of a car that was chosen from a list before. Let the user compare the screen with the car. Fix what is wrong before going on.
 
 **7. Hand it on.** Ask whether the mapping may be shared: `share ID --make … --model … --year …`, then `python tools/cars.py`. Committing and publishing are the user's decision.
 

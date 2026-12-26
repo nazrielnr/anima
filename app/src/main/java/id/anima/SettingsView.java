@@ -116,7 +116,6 @@ final class SettingsView extends SidePanel {
             asked = null;
             keyboard(false);
         } else if (inner != null) {
-            if (inner.startsWith("lab") && sensors.back()) return true;
             buttons.closed();
             String[] b = before.isEmpty() ? new String[2] : before.pop();
             inner = b[0];
@@ -303,7 +302,9 @@ final class SettingsView extends SidePanel {
             return;
         }
         boolean chosen = prefs.contains(Prefs.CAR_SPEC) || !text(Prefs.PROFILE, Garage.AUTO).equals(Garage.AUTO);
-        s.row("catalog", Icons.CAR, chosen && !Vehicle.now.name.isEmpty() ? Vehicle.now.name : Lang.t("Belum dipilih"), Lang.t("Bentuk, tangki, dan transmisi"), Lang.t("Ganti"), () -> into("catalog", Lang.t("Ganti mobil")), theme.ink);
+        boolean custom = Garage.custom(getContext());
+        String car = !chosen || Vehicle.now.name.isEmpty() ? Lang.t("Belum dipilih") : custom ? Lang.t("Custom") + "  ·  " + Vehicle.now.name : Vehicle.now.name;
+        s.row("catalog", Icons.CAR, car, custom ? Lang.t("Dipetakan sendiri") : Lang.t("Bentuk, tangki, dan transmisi"), Lang.t("Ganti"), () -> into("catalog", Lang.t("Ganti mobil")), theme.ink);
         s.heading(Lang.t("Tampilan"));
         int paint = Vehicle.color(text(Prefs.PAINT, null), 0) & 0xffffff, at = 0;
         for (int i = 1; i < PAINTS.length; i++) if (PAINTS[i] == paint && text(Prefs.PAINT, null) != null) at = i;
@@ -340,7 +341,7 @@ final class SettingsView extends SidePanel {
     private List<Garage.Entry> garage;
     private long garageAt;
 
-    private List<Garage.Entry> garage() { // read from files, so not with each picture
+    List<Garage.Entry> garage() { // read from files, so not with each picture
         if (garage == null || System.currentTimeMillis() - garageAt > 5000) {
             garage = Garage.all(getContext());
             garageAt = System.currentTimeMillis();
@@ -351,6 +352,7 @@ final class SettingsView extends SidePanel {
     void taken() { garage = null; }
 
     private void profile(String id) {
+        Garage.use(getContext(), id); // one of one's own is its own car
         if (!prefs.contains(Prefs.CAR_SPEC)) prefs.edit().remove(Prefs.CAR).commit(); // that car was one with its profile
         put(Prefs.PROFILE, id, MODEL | SOURCES | LOOK);
     }

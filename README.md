@@ -44,13 +44,13 @@ To look around without a car, switch on *Demo mode* under *Settings → Car*.
    ```
    with your unit's address. The second line lets Anima read the CAN box in the system log.
 
-Anima leads you there, too: *Settings → Sensors → A sensor is not heard? → Over ADB from a computer*. Without a computer there is a guide inside the launcher that maps the sensors step by step.
+Anima leads you there, too: *Settings → Sensors → Map with AI over ADB*. Mapping needs a computer; the launcher has no screen for it.
 
 > Leave network debugging on only in a network that is yours. Whoever is in it could reach the unit.
 
 ## Map your car
 
-Look first whether somebody has done it: *Settings → Car → Change*. If not, it takes an evening:
+Look first whether somebody has done it: *Settings → Car → Change*. There are also the cars that NWD and FYT head units list in their own CAN app, read as that app reads them and [not tried in a car](docs/SENSORS.md#cars-from-the-head-units-own-list). If not, it takes an evening:
 
 ```
 python tools/probe.py doctor        # is everything connected?

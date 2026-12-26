@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JAVA = ROOT / "app" / "src" / "main" / "java" / "id" / "anima"
 BUILT_IN = ROOT / "app" / "src" / "main" / "assets" / "profiles"
-SOURCES = ("log", "settings", "broadcast", "nwd", "property", "obd", "network")
+SOURCES = ("log", "settings", "broadcast", "nwd", "fyt", "property", "obd", "network")
 # Lines in which a program writes bytes: at least five pairs of hexadecimal digits.
 BYTES = r"((?:[0-9A-Fa-f]{2}[ ,]?){5,})"
 

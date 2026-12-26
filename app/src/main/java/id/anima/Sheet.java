@@ -569,6 +569,17 @@ final class Sheet {
         y += high;
     }
 
+    /** Names that are only to be read, two side by side on one card. */
+    void pairs(List<String> all) {
+        float each = 40, high = (all.size() + 1) / 2 * each + 24, half = (right - left) / 2;
+        card(high);
+        if (seen(y, high)) {
+            type(19, Theme.regular, t.second, Paint.Align.LEFT);
+            for (int i = 0; i < all.size(); i++) c.drawText(fit(all.get(i), half - 12), left + i % 2 * half, y + 12 + i / 2 * each + 27, text);
+        }
+        y += high;
+    }
+
     void bar(float part, int color) {
         card(30);
         box(left, y + 8, right, y + 16, 4, well(t.night));

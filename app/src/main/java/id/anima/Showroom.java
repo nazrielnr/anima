@@ -16,6 +16,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -34,11 +36,27 @@ final class Showroom {
         int from, to, status;
         long size;
         final List<String> signals = new ArrayList<>();
+        /** Only of a car in a head unit's own list: that list, what reads this one in it (-1: what every car there tells), and how much it tells. */
+        CarList list;
+        int reader = -1, told;
+        String variant = "", canbox = "", key = "", shape = "";
+        private String words;
+
+        /** "2014-", "2007-2011", "2020" or nothing. */
+        void span(String years) {
+            if (years.isEmpty()) return;
+            int cut = years.indexOf('-');
+            from = year(cut < 0 ? years : years.substring(0, cut));
+            to = cut < 0 ? from : year(years.substring(cut + 1));
+        }
+
+        private static int year(String s) { return s.trim().matches("(19|20)\\d\\d") ? Integer.parseInt(s.trim()) : 0; }
 
         String years() { return from == 0 ? "" : to == from ? String.valueOf(from) : from + "–" + (to == 0 ? Lang.t("sekarang") : String.valueOf(to)); }
-        boolean fits(String words) {
-            String all = (Showroom.brand(make) + " " + make + " " + model + " " + unit + " " + years()).toLowerCase(Locale.ROOT);
-            for (String w : words.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+        boolean fits(String asked) {
+            if (words == null) words = (Showroom.brand(make) + " " + make + " " + model + " " + unit + " " + years() + " " + canbox + " " + variant).toLowerCase(Locale.ROOT);
+            String all = words;
+            for (String w : asked.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
                 if (w.matches("(19|20)\\d\\d")) {
                     int y = Integer.parseInt(w);
                     if (from != 0 && (y < from || to != 0 && y > to)) return false;
@@ -51,8 +69,12 @@ final class Showroom {
     private Showroom() { }
 
     private static List<Brand> brands = new ArrayList<>();
+    /** What the makes are called that only the lists of the head units name. */
+    private static final Map<String, String> names = new ConcurrentHashMap<>();
     static String brand(String make) {
         for (Brand b : brands) if (b.id.equals(make)) return b.name;
+        String called = names.get(make);
+        if (called != null) return called;
         return make.isEmpty() ? make : Character.toUpperCase(make.charAt(0)) + make.substring(1);
     }
     static Brand sign(String make) {
@@ -115,11 +137,30 @@ final class Showroom {
         }
     }
 
+    /** The lists of head units' own apps that suit this family; both when the launcher cannot tell which it is. */
+    static String[] lists(String family) {
+        if (family.equals(HeadUnit.NWD) || family.equals(HeadUnit.FYT)) return new String[]{family};
+        return family.equals(HeadUnit.OTHER) ? new String[]{HeadUnit.NWD, HeadUnit.FYT} : new String[0];
+    }
+
+    /** The cars of those lists. They are long: not for the UI thread. */
+    static List<Car> units(Context c) {
+        List<Car> out = new ArrayList<>();
+        for (String family : lists(HeadUnit.family(c))) try (InputStream in = c.getAssets().open("units/" + family + ".json")) {
+            CarList u = new CarList(Garage.text(in, 1 << 24));
+            names.putAll(u.makes);
+            out.addAll(u.cars);
+        } catch (IOException | JSONException e) {
+            Log.w(HomeActivity.TAG, "units: " + e);
+        }
+        return out;
+    }
+
     /**
      * Whether the car's mapping can be used on a head unit of this family: there are signals, and they were heard on the same kind of unit. Else only what is said
      * about the car itself counts, and the signals stay as the unit is read.
      */
-    static boolean reads(Car car, String family) { return !car.signals.isEmpty() && car.unit.toLowerCase(Locale.ROOT).contains(family); }
+    static boolean reads(Car car, String family) { return !car.signals.isEmpty() && !family.equals(HeadUnit.OTHER) && car.unit.toLowerCase(Locale.ROOT).contains(family); }
 
     /** The part of a car's profile that is about the car and not about how it is heard. */
     static JSONObject about(String profile) throws JSONException {
@@ -130,6 +171,15 @@ final class Showroom {
 
     /** Not for the UI thread. Fetches all that belongs to the car and makes it the one that counts; returns what went wrong without being in the way, or null. */
     static String take(Context c, Car car, Fetch.Progress p) throws IOException {
+        if (car.list != null) {
+            try {
+                Garage.take(c, car.list.profile(car, (brand(car.make) + " " + car.model + " " + car.years()).trim()).toString());
+            } catch (JSONException e) {
+                throw new IOException(e);
+            }
+            Prefs.of(c).edit().putString(Prefs.PROFILE, CarList.PROFILE).remove(Prefs.CAR_SPEC).remove(Prefs.MODEL).remove(Prefs.MODEL_TURN).putString(Prefs.CAR, car.id + "@").commit();
+            return null;
+        }
         String profile = null;
         File f = new File(c.getCacheDir(), "car.json");
         IOException last = null;
@@ -169,8 +219,7 @@ final class Showroom {
             if (reads(car, HeadUnit.family(c))) e.putString(Prefs.PROFILE, Garage.take(c, profile)).remove(Prefs.CAR_SPEC);
             else {
                 // a profile that came with the car taken before goes with it; one that the user has chosen stays
-                String before = p0.getString(Prefs.CAR, "");
-                if (before.startsWith(p0.getString(Prefs.PROFILE, Garage.AUTO) + "@")) e.remove(Prefs.PROFILE);
+                if (cameWithACar(p0)) e.remove(Prefs.PROFILE);
                 e.putString(Prefs.CAR_SPEC, about(profile).toString());
             }
         } catch (JSONException bad) {
@@ -178,6 +227,12 @@ final class Showroom {
         }
         e.putString(Prefs.CAR, car.id + "@" + car.profileSum).commit(); // what the user has mapped stays: it is the same car and the same unit
         return last == null ? null : Lang.f("Profil dipakai, tetapi model 3D gagal diunduh: %s", last.getMessage());
+    }
+
+    /** Whether the profile that counts came with the car chosen before, and so goes with it. */
+    static boolean cameWithACar(SharedPreferences p) {
+        String profile = p.getString(Prefs.PROFILE, Garage.AUTO);
+        return profile.equals(CarList.PROFILE) || p.getString(Prefs.CAR, "").startsWith(profile + "@");
     }
 
     /** Puts all that others need for this car into one file to hand in; returns it. */

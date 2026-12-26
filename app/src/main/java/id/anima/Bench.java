@@ -50,7 +50,8 @@ final class Bench {
                 case "profile":
                     if (arg != null && !arg.equals(Garage.AUTO)) Garage.load(c, arg); // or it says what is wrong with it
                     ui(() -> {
-                        Prefs.of(c).edit().putString(Prefs.PROFILE, arg == null ? Garage.AUTO : arg).putBoolean(Prefs.DEMO, false).commit();
+                        Garage.use(c, arg == null ? Garage.AUTO : arg);
+                        Prefs.of(c).edit().putBoolean(Prefs.DEMO, false).commit();
                         if (now != null) now.apply(SettingsView.ALL);
                     });
                     out.put("profile", Garage.chosen(c));

@@ -5,7 +5,7 @@ It only listens. Nothing is ever sent to the car: no CAN message, no diagnostic 
 
   python tools/probe.py doctor                 what kind of unit this is, what can be heard, what is missing
   python tools/probe.py grant                  let Anima read the system log (pm grant ... READ_LOGS)
-  python tools/probe.py start [PROFILE]        a new profile in mapping/, on top of one that comes with Anima
+  python tools/probe.py start [PROFILE] --name "Make Model Year"  a new profile in mapping/, on top of one that comes with Anima
   python tools/probe.py scan                   which logs, settings and broadcasts change while something is moved in the car
   python tools/probe.py source log TAG         also: source broadcast ACTION..., source property (all of the car service)
   python tools/probe.py watch                  live: every byte and value that changes, and the signals that are mapped already
@@ -45,7 +45,7 @@ ANY = re.compile(r"(?<![0-9A-Za-z])" + rules.BYTES + r"(?![0-9A-Za-z])")
 RAW = "AnimaRaw"
 FAMILIES = (("nwd", "NWD", "com.nwd."), ("fyt", "FYT", "com.syu."), ("mtcd", "MTCD/MTCE", "com.microntek."), ("mtcd", "MTCD/MTCE", "android.microntek."),
             ("topway", "TopWay", "com.tw."), ("ecarx", "ECARX", "com.ecarx."), ("ecarx", "ECARX", "ecarx."))
-STARTS = {"nwd": "nwd", "ecarx": "geely-ex2", "automotive": "automotive"}
+STARTS = {"nwd": "nwd", "fyt": "fyt", "ecarx": "geely-ex2", "automotive": "automotive"}
 ACTIONS = ("next", "previous", "music", "volume_up", "volume_down", "mute", "voice", "home", "back", "map", "go_home", "go_work", "player", "climate", "condition", "parking", "dashcam", "apps", "settings", "night")
 NO_VALUE = object()
 
@@ -127,7 +127,7 @@ def write(path, o):
 
 def profile():
     if not PROFILE.exists():
-        raise Wrong("There is no profile yet: python tools/probe.py start")
+        raise Wrong('There is no profile yet: python tools/probe.py start --name "Make Model Year"')
     return rules.load(PROFILE)
 
 
@@ -321,7 +321,7 @@ def doctor(unit, a):
     say(f"Head unit   {prop('ro.product.manufacturer')} {prop('ro.product.model')}, Android {prop('ro.build.version.release')} (SDK {prop('ro.build.version.sdk')})")
     say(f"Processor   {prop('ro.board.platform') or prop('ro.hardware')}, {prop('ro.product.cpu.abilist') or prop('ro.product.cpu.abi')}")
     say("Screen      " + ", ".join(x.strip() for x in (unit.shell("wm size") + "\n" + unit.shell("wm density")).splitlines()))
-    say(f"Family      {name}; a good start is: python tools/probe.py start {STARTS.get(kind, 'generic')}")
+    say(f"Family      {name}; a good start is: python tools/probe.py start {STARTS.get(kind, 'generic')} --name \"Make Model Year\"")
     if not unit.there():
         say("Anima       is not installed. Install it first: adb install -r anima.apk")
         return
@@ -841,7 +841,7 @@ def main():
     pick = [("number", {"type": int, "nargs": "?", "default": 1}), ("--rule", {"help": "a rule of your own, as JSON"}), ("--source", {"help": "the source of that rule"})]
     command("doctor", doctor)
     command("grant", grant)
-    command("start", start, ("profile", {"nargs": "?"}), ("--id", {"default": "my-car"}), ("--name", {"default": "My car"}), ("--force", {"action": "store_true"}))
+    command("start", start, ("profile", {"nargs": "?"}), ("--id", {"default": "my-car"}), ("--name", {"required": True, "help": "make, model and year: what the user reads under Settings, Car"}), ("--force", {"action": "store_true"}))
     command("scan", scan, seconds=15)
     command("source", source, ("type", {"choices": ("log", "broadcast", "property")}), ("what", {"nargs": "*"}), seconds=6)
     command("watch", watch, ("--quiet", {"action": "store_true", "help": "only the signals that are mapped"}), ("--save", {"help": "keep the messages in this file in mapping/"}), seconds=60)

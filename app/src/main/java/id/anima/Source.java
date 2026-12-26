@@ -34,6 +34,7 @@ abstract class Source {
             case "settings": return new SettingsSource(hub, number, s);
             case "broadcast": return new BroadcastSource(hub, number, s);
             case "nwd": return new NwdSource(hub, number, s);
+            case "fyt": return new FytSource(hub, number, s);
             case "property": return new PropertySource(hub, number, s);
             case "obd": return new ObdSource(hub, number, s);
             case "network": return new NetworkSource(hub, number, s);

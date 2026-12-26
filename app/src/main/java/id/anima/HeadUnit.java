@@ -47,6 +47,7 @@ final class HeadUnit {
     static String profile(Context c) {
         switch (family(c)) {
             case NWD: return "nwd";
+            case FYT: return PropertySource.here() ? "automotive" : "fyt";
             case ECARX: return PropertySource.here() ? "geely-ex2" : "generic";
             case AUTOMOTIVE: return "automotive";
             default: return PropertySource.here() ? "automotive" : "generic";

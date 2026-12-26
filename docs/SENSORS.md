@@ -8,8 +8,9 @@ Everything here is **read only**. Neither Anima nor its tools send a CAN message
 - [Connect adb](#connect-adb) (the recommended way)
 - [Map a sensor in ten minutes](#map-a-sensor-in-ten-minutes)
 - [Working out a message by hand](#working-out-a-message-by-hand)
-- [Without a computer](#without-a-computer)
+- [The permission to read the log](#the-permission-to-read-the-log)
 - [What is usually there](#what-is-usually-there)
+- [Cars from the head unit's own list](#cars-from-the-head-units-own-list)
 - [Two cars as examples](#two-cars-as-examples)
 - [When nothing is found](#when-nothing-is-found)
 
@@ -17,10 +18,10 @@ Everything here is **read only**. Neither Anima nor its tools send a CAN message
 
 | Way | Source in a profile | Typical for |
 |---|---|---|
-| The CAN box (a small box between the car's CAN bus and the unit) sends messages over a serial line; the unit's own app writes them to the system log | `log` | NWD, FYT, TopWay, MTCD/MTCE and other aftermarket units |
+| The CAN box (a small box between the car's CAN bus and the unit) sends messages over a serial line; the unit's own app writes them to the system log | `log` | NWD, TopWay, MTCD/MTCE and other aftermarket units |
 | The unit's system keeps some values in Android's settings, such as the reverse wire or the lamps | `settings` | aftermarket units |
 | The unit's own app tells all other apps with broadcasts | `broadcast` | FYT, MTCD, many others |
-| A service that the maker offers to other apps | `nwd` | NWD |
+| A service that the maker offers to other apps | `nwd`, `fyt` | NWD, FYT |
 | Android's car service with its vehicle properties (VHAL) | `property` | Android Automotive, ECARX (Geely, Lynk & Co, Volvo), other factory units |
 | An OBD-II adapter with an ELM327, by Bluetooth or Wi-Fi | `obd` | every car with the plug: petrol from about 2001 (EU, US), others from about 2008 |
 | A small computer on the CAN bus (ESP32, Raspberry Pi) that sends lines over Wi-Fi | `network` | whoever wants everything |
@@ -34,7 +35,7 @@ GPS is always there as the last resort for speed, direction and altitude, so Ani
 adb is the easiest way by far, because a computer hears all of these sources at the same time and can keep, compare and search what it hears.
 
 1. **Switch on developer options** on the head unit: Settings → About → tap *Build number* seven times. Some makers hide it behind a factory code; the seller usually knows it.
-2. **Switch on USB debugging**, or *ADB over network* / *Wireless debugging* if there is one. Anima shows both and a shortcut to them under *Settings → Sensors → A sensor is not heard? → Over ADB from a computer*.
+2. **Switch on USB debugging**, or *ADB over network* / *Wireless debugging* if there is one. Anima shows both and a shortcut to them under *Settings → Sensors → Map with AI over ADB*.
 3. **Install adb** on the computer: [Android platform-tools](https://developer.android.com/tools/releases/platform-tools).
 4. **Connect.** By network, with computer and unit in the same Wi-Fi (a phone's hotspot does it):
 
@@ -60,7 +61,7 @@ Stand still, somewhere with fresh air, ignition on, parking brake pulled. For th
 
 ```
 python tools/probe.py grant            # once: Anima may read the log
-python tools/probe.py start            # a new profile in mapping/
+python tools/probe.py start --name "Toyota Avanza 2020"   # a new profile in mapping/
 python tools/probe.py scan             # move doors, lamps and lever while it listens
 ```
 
@@ -128,9 +129,9 @@ A message from a CAN box looks like this (Raise box, NWD unit):
 
 What a rule can say is in [PROFILES.md](PROFILES.md#rules).
 
-## Without a computer
+## The permission to read the log
 
-*Settings → Sensors → A sensor is not heard? → Here, with the guide* does the same search inside Anima. It is meant as a fallback: it hears the unit's settings and whatever sources the profile already names. If the profile names none, *Look for a CAN box in the system log* finds the right log first.
+Mapping is done from a computer, as above; the launcher has no screen for it. On its own it reads what its profile names, an OBD-II adapter and the network.
 
 The log needs a permission that only adb can give. Anima asks the unit's own adb service for it, so a unit with ADB switched on needs no computer; otherwise run once:
 
@@ -160,6 +161,23 @@ What a car sends and what the box passes on differ a lot. This is what we have s
 | air conditioning | often | yes, needs a permission | – |
 | battery charge, power (electric) | sometimes | yes | maker's own codes |
 | throttle, load, air flow, fuel trims, faults | – | – | yes |
+
+## Cars from the head unit's own list
+
+*Settings → Car* also lists what the CAN apps of NWD and FYT units offer: make, model, years and CAN box. Choosing one writes a profile with what has been translated of that app's own reader for it:
+
+- **NWD**: each car has its own decoder in the app. `tools/nwd_rules.py` tries each one with made-up messages and writes down which byte and bit moves which value. Speed, doors, air conditioning, tyre pressure and whatever else that decoder reads become rules of the `log` source. Each rule is then tried against the decoder again with messages of other lengths, and what does not agree is dropped.
+- **FYT**: the unit's service tells a fixed set of numbers that is the same for all cars (`fyt.json`); the Raise box of GM cars adds a few more.
+
+**None of this has been tried in a car.** It says what the maker's app would show, mistakes included: in the Trax, the only car it could be compared with, the decoder agreed with what was measured except for the front doors (swapped) and the last fan step. If a value is wrong or missing, switch it off or [map it yourself](#map-a-sensor-in-ten-minutes); what was proven in a car counts before this.
+
+To make the lists again from newer apps (they are read, never run or installed; needs `pip install androguard`):
+
+```
+python tools/headunit_lists.py --nwd CanAllInOne.apk --fyt CANBUS.apk --topway CarChoose.apk
+python tools/nwd_rules.py CanAllInOne.apk
+python tools/headunit_assets.py
+```
 
 ## Two cars as examples
 

@@ -17,7 +17,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** All profiles of cars: those that come with the launcher and the user's own ones, and which of them counts. */
 final class Garage {
@@ -29,6 +31,8 @@ final class Garage {
     static final class Entry {
         String id, name, note;
         boolean own;
+        /** How many signals its sources tell. */
+        int signals;
     }
 
     private Garage() { }
@@ -41,12 +45,14 @@ final class Garage {
         return f;
     }
 
-    static String text(InputStream in) throws IOException {
+    static String text(InputStream in) throws IOException { return text(in, LARGEST); }
+
+    static String text(InputStream in, int largest) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] b = new byte[8192];
         for (int n; (n = in.read(b)) > 0; ) {
             out.write(b, 0, n);
-            if (out.size() > LARGEST) throw new IOException("too large");
+            if (out.size() > largest) throw new IOException("too large");
         }
         return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
@@ -84,6 +90,10 @@ final class Garage {
                     e.name = p.name;
                     e.note = p.note;
                     e.own = i == 0;
+                    Set<String> told = new HashSet<>();
+                    for (Profile.Source o : p.sources) for (Rule r : o.rules) told.add(r.signal != null ? r.signal.id : r.extra.id);
+                    told.removeAll(p.off);
+                    e.signals = told.size();
                     seen.add(id);
                     out.add(e);
                 } catch (IOException e) {
@@ -93,6 +103,43 @@ final class Garage {
         }
         Collections.sort(out, (a, b) -> a.own != b.own ? a.own ? -1 : 1 : a.name.compareToIgnoreCase(b.name));
         return out;
+    }
+
+    /**
+     * The cars of one's own among all profiles: put there by the user, or by an AI that mapped the car from their computer (tools/probe.py push). Not
+     * those that the launcher wrote there itself for a car chosen from a list.
+     */
+    static List<Entry> cars(Context c, List<Entry> all, Set<String> catalog) {
+        Set<String> there = new HashSet<>();
+        for (Entry e : all) there.add(e.id);
+        SharedPreferences p = Prefs.of(c);
+        String now = p.getString(Prefs.PROFILE, AUTO), car = p.getString(Prefs.CAR, "");
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : all) {
+            if (!e.own || e.id.equals(CarList.PROFILE) || car.startsWith(e.id + "@")) continue;
+            // what "share this profile" has written beside one that is here is not a second car
+            boolean copy = e.id.endsWith("-custom") && there.contains(e.id.substring(0, e.id.length() - 7));
+            if (e.id.equals(now) || !catalog.contains(e.id) && !copy) out.add(e);
+        }
+        return out;
+    }
+
+    /** Whether what counts now is a car of one's own, and no car from a list stands on top of it. */
+    static boolean custom(Context c) {
+        SharedPreferences p = Prefs.of(c);
+        String id = p.getString(Prefs.PROFILE, AUTO);
+        return !p.contains(Prefs.CAR_SPEC) && own(c, id) && !p.getString(Prefs.CAR, "").startsWith(id + "@");
+    }
+
+    private static boolean own(Context c, String id) { return !id.equals(CarList.PROFILE) && new File(folder(c), id + END).exists(); }
+
+    /** Makes this profile the one that counts. One of one's own is a car by itself, so a car that was chosen from a list goes. */
+    static void use(Context c, String id) {
+        SharedPreferences p = Prefs.of(c);
+        SharedPreferences.Editor e = p.edit().putString(Prefs.PROFILE, id);
+        if (own(c, id) && !p.getString(Prefs.CAR, "").startsWith(id + "@") && (p.contains(Prefs.CAR_SPEC) || p.contains(Prefs.CAR)))
+            e.remove(Prefs.CAR_SPEC).remove(Prefs.CAR).remove(Prefs.MODEL).remove(Prefs.MODEL_TURN);
+        e.commit();
     }
 
     static String chosen(Context c) {
@@ -138,7 +185,7 @@ final class Garage {
         return out;
     }
 
-    /** What the user has added to the profile: rules found on the page for signals, and numbers of the car. */
+    /** What the user has added to the profile: rules of their own, and numbers of the car. */
     static JSONObject changes(Context c) {
         try {
             return new JSONObject(Prefs.of(c).getString(Prefs.CHANGES, "{}"));
@@ -148,21 +195,6 @@ final class Garage {
     }
 
     static void change(Context c, JSONObject to) { Prefs.of(c).edit().putString(Prefs.CHANGES, to.length() == 0 ? null : to.toString()).apply(); }
-
-    /** One more rule for a source; one for the same signal from the same kind of message goes. */
-    static void learn(Context c, Profile.Source source, JSONObject rule) throws JSONException {
-        JSONObject all = changes(c);
-        JSONArray sources = all.optJSONArray("sources");
-        if (sources == null) all.put("sources", sources = new JSONArray());
-        JSONObject s = null;
-        for (int i = 0; i < sources.length(); i++) if (sources.getJSONObject(i).optString("id").equals(source.id)) s = sources.getJSONObject(i);
-        if (s == null) sources.put(s = new JSONObject().put("id", source.id).put("type", source.type));
-        JSONArray before = s.optJSONArray("rules"), rules = new JSONArray().put(rule);
-        new Rule(rule); // or it says what is wrong with it
-        for (int i = 0; before != null && i < before.length(); i++) if (!before.getJSONObject(i).optString("signal").equals(rule.optString("signal"))) rules.put(before.getJSONObject(i));
-        s.put("rules", rules);
-        change(c, all);
-    }
 
     /** All from which this car is heard: what the profile names, and what the user has connected. */
     static List<Profile.Source> sources(Context c, Profile profile) {

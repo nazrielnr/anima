@@ -38,6 +38,7 @@ public class CarChoiceTest {
     @Test public void aMappingCountsOnlyOnTheUnitItWasHeardOn() throws IOException, JSONException {
         assertTrue(Showroom.reads(car("chevrolet-trax-2013"), HeadUnit.NWD));
         assertFalse(Showroom.reads(car("chevrolet-trax-2013"), HeadUnit.ECARX));
+        assertFalse("its unit runs Android, which names no family", Showroom.reads(car("chevrolet-trax-2013"), HeadUnit.OTHER));
         assertTrue(Showroom.reads(car("geely-ex2-2025"), HeadUnit.ECARX));
         assertFalse(Showroom.reads(car("toyota-avanza-2021"), HeadUnit.NWD));
     }

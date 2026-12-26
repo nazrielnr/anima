@@ -152,7 +152,7 @@ public class ProfileTest {
             if (r.signal == Signal.SPEED) speed++;
             if (r.signal == Signal.TYRE_FL) tyres++;
         }
-        assertEquals(1, speed);
+        assertEquals(2, speed); // the one proven at the car, and the coarse one from NWD's own app
         assertEquals(2, tyres);
     }
 

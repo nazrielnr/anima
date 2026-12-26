@@ -86,7 +86,7 @@ public class Preview {
 
     private void settings(String mode, boolean night) throws Exception {
         SettingsView v = new SettingsView(activity, theme, host(), frame());
-        String[] pages = night ? new String[]{"car", "sensors", "sensors/help", "sensors/profile", "car/catalog", "car/catalog/make/toyota", "car/catalog/type/toyota/Avanza", "car/catalog/none", "look", "cards", "bars", "power", "map", "country", "units", "camera", "buttons", "apps", "about", "about/licences", "look/splash", "car/model", "cards/add"}
+        String[] pages = night ? new String[]{"car", "sensors", "sensors/help", "sensors/profile", "car/catalog", "car/catalog/make/toyota", "car/catalog/make/chevrolet", "car/catalog/type/toyota/avanza", "car/catalog/type/toyota/fortuner", "car/catalog/type/chevrolet/trax", "car/catalog/none", "look", "cards", "bars", "power", "map", "country", "units", "camera", "buttons", "apps", "about", "about/licences", "look/splash", "car/model", "cards/add"}
                 : new String[]{"car", "look", "apps"};
         add(v, WIDE, HIGH);
         MapStore maps = bare(MapStore.class); // the real one needs the map's native code
@@ -95,6 +95,7 @@ public class Preview {
         for (String page : pages) {
             v.show((String) null);
             v.show(page);
+            if (page.startsWith("car/catalog")) cars(v);
             panel(v, mode + "-settings-" + page.replace('/', '-'), WIDE);
         }
         v.show((String) null);
@@ -290,6 +291,17 @@ public class Preview {
         idle();
         p.draw(c);
         save(b, name);
+    }
+
+    /** The head units' lists are read on a thread of their own; wait until it is done. */
+    private void cars(SettingsView v) throws Exception {
+        panel(v, "cars-wait", WIDE);
+        Object page = get(v, "showroom");
+        for (int i = 0; i < 300 && (Boolean) get(page, "reading"); i++) {
+            Thread.sleep(100);
+            idle();
+        }
+        new File(OUT, "cars-wait.png").delete();
     }
 
     private static void idle() { shadowOf(Looper.getMainLooper()).idle(); }

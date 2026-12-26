@@ -29,6 +29,10 @@ The last two rows come along with MapLibre.
 | `app/src/main/assets/voice/*.wav` | made with Supertonic 3 by Supertone | the model is under the BigScience Open RAIL-M licence |
 | `app/src/main/assets/cars/*.bin` | made for this project; the five without a name of a maker by `tools/model` | Apache 2.0 |
 
+## Cars and readers of head units
+
+`app/src/main/assets/units/*.json` lists the cars that the CAN apps of two head unit makers offer, NWD (`com.nwd.can.setting`) and FYT (`com.syu.canbus`), with rules for the messages they read. `tools/headunit_lists.py` takes the lists out of the apps and `tools/nwd_rules.py` works the rules out by trying NWD's decoders with made-up messages; no code of the apps is in this repository, and the apps are neither run nor installed. The lists and what the apps know remain their makers'; this project's licence does not cover them.
+
 ## Services that the app asks
 
 | Service | For | Terms |

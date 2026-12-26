@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "fyt",
+  "name": "Head unit FYT, mobil apa saja",
+  "note": "Untuk head unit FYT (paket com.syu.*) yang mobilnya sudah dipilih di aplikasi CAN bawaannya. Memakai nomor yang sama di semua mobil: kecepatan, putaran mesin, setir, pintu, sein, lampu, mundur, suhu luar, dan AC. Diambil dari aplikasinya, belum dicoba di mobil.",
+  "car": {
+    "model": "suv"
+  },
+  "sources": [
+    {
+      "id": "service",
+      "type": "fyt",
+      "all": true,
+      "rules": [
+        {"signal": "speed", "property": 1031, "min": 0, "max": 400},
+        {"signal": "rpm", "property": 1032, "min": 0, "max": 9000},
+        {"signal": "steering", "table": "main", "property": 41, "scale": -540},
+        {"signal": "turn_left", "property": 1049, "when": "0B", "byte": 1, "bit": 4},
+        {"signal": "turn_right", "property": 1049, "when": "0B", "byte": 1, "bit": 3},
+        {"signal": "door_fl", "property": 1, "is": 1},
+        {"signal": "door_fr", "property": 2, "is": 1},
+        {"signal": "door_rl", "property": 3, "is": 1},
+        {"signal": "door_rr", "property": 4, "is": 1},
+        {"signal": "trunk", "property": 5, "is": 1},
+        {"signal": "hood", "property": 0, "is": 1},
+        {"signal": "lamps_small", "table": "main", "property": 4, "is": 1},
+        {"signal": "reverse", "table": "main", "property": 12, "is": 1},
+        {"signal": "outside", "table": "main", "property": 40, "scale": 0.1, "offset": -100, "min": -50, "max": 80},
+        {"signal": "ac_on", "property": 11, "is": 1},
+        {"signal": "ac_recirculate", "property": 12, "is": 1},
+        {"signal": "ac_auto", "property": 13, "is": 1},
+        {"signal": "ac_rear_defrost", "property": 16, "is": 1},
+        {"signal": "ac_sync", "property": 62, "is": 1},
+        {"signal": "ac_front_defrost", "property": 65, "is": 1},
+        {"signal": "ac_fan", "property": 21, "min": 0, "max": 8},
+        {"signal": "ac_left", "property": 27, "scale": 0.1, "min": 16, "max": 32},
+        {"signal": "ac_right", "property": 28, "scale": 0.1, "min": 16, "max": 32},
+        {"signal": "seat_heat_left", "property": 29, "min": 0, "max": 3},
+        {"signal": "seat_heat_right", "property": 30, "min": 0, "max": 3},
+        {"signal": "seat_cool_left", "property": 31, "min": 0, "max": 3},
+        {"signal": "seat_cool_right", "property": 32, "min": 0, "max": 3}
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "generic",
   "name": "Mobil saya",
-  "note": "Kecepatan dan arah diambil dari GPS. Sinyal mobil muncul setelah adaptor OBD-II, sumber jaringan, atau aturan dari pemandu sensor ditambahkan.",
+  "note": "Kecepatan dan arah diambil dari GPS. Sinyal mobil muncul setelah adaptor OBD-II, sumber jaringan, atau pemetaan lewat ADB ditambahkan.",
   "car": {
     "model": "suv"
   },

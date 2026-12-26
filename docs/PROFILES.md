@@ -82,6 +82,8 @@ Without `hex`, rules with a `pattern` read the text itself.
 
 **`nwd`**: the CAN service of NWD units; rules read its messages with `when` and `byte`.
 
+**`fyt`**: the service of FYT units (`com.syu.ms`). It reads the CAN box itself and tells numbered values, so rules have no bytes but `property`, the number. `"table": "main"` for what the unit itself knows (lamps 4, reverse 12, outside temperature 40, wheel 41, told as -1 to 1 from lock to lock); otherwise it is the box's (speed 1031, engine speed 1032, hood 0, doors 1 to 5, air conditioning 11 to 65; higher ones differ from car to car). `index` picks one of several values of a number. With `when` the values are read like bytes: `{"property": 1049, "when": "0B", "byte": 1, "bit": 4}` is the left indicator. `"all": true` hears every number while you search. Anima only asks to be told; it sends no command.
+
 **`obd`**: rules have `request`, such as `010C`, and `header` for a control unit of its own. Only services 01, 09, 21 and 22 and `ATRV` are possible: everything else could change something and is refused. The link is chosen in the settings.
 
 **`network`**: lines over `tcp` or `udp`, either `{"speed": 47.5, "gear": "D"}` or CAN messages as `candump` writes them, `123#11223344`. For the latter, `id` in a rule is the number of the message.

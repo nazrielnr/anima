@@ -3,7 +3,7 @@
   "id": "chevrolet-trax",
   "extends": "nwd",
   "name": "Chevrolet Trax (NWD)",
-  "note": "Trax generasi pertama dengan head unit NWD K2501 dan kotak CAN Raise profil GM. Semua angka sudah dibandingkan dengan panel instrumen mobilnya.",
+  "note": "Trax generasi pertama dengan head unit NWD K2501 dan kotak CAN Raise profil GM. Angka mesin, pintu, ban, dan tuas sudah dibandingkan dengan panel instrumen mobilnya. AC dan pesan kecepatan 2E 0B diambil dari aplikasi CAN NWD dan belum dicocokkan.",
   "car": {
     "energy": "fuel",
     "tank": 53,
@@ -62,7 +62,21 @@
         {"signal": "tyre_fr", "when": "2E 33", "byte": 5, "size": 2, "skip": 0, "max": 599},
         {"signal": "tyre_rl", "when": "2E 33", "byte": 7, "size": 2, "skip": 0, "max": 599},
         {"signal": "tyre_rr", "when": "2E 33", "byte": 9, "size": 2, "skip": 0, "max": 599},
-        {"signal": "outside", "when": "2E 03", "byte": 8, "signed": true}
+        {"signal": "outside", "when": "2E 03", "byte": 8, "signed": true},
+        {"signal": "speed", "when": "2E 0B", "byte": 3, "size": 2, "scale": 0.0625, "max": 400, "coarse": true},
+        {"signal": "ac_on", "when": "2E 03", "byte": 3, "bit": 6},
+        {"signal": "ac_auto", "when": "2E 03", "byte": 9, "bit": 1},
+        {"signal": "ac_recirculate", "when": "2E 03", "byte": 3, "bit": 5},
+        {"signal": "ac_rear_defrost", "when": "2E 03", "byte": 3, "bit": 4},
+        {"signal": "ac_front_defrost", "when": "2E 03", "byte": 4, "mask": 15, "is": 2},
+        {"signal": "ac_sync", "when": "2E 03", "byte": 4, "bit": 5, "map": {"0": 1, "1": 0}},
+        {"signal": "ac_fan", "when": "2E 03", "byte": 3, "mask": 7},
+        {"signal": "ac_fan", "when": "2E 03", "byte": 4, "bit": 4, "map": {"1": 8}},
+        {"signal": "ac_mode", "when": "2E 03", "byte": 4, "mask": 15, "map": {"5": 0, "4": 1, "3": 2, "8": 3, "7": 4, "2": 4}},
+        {"signal": "ac_left", "when": "2E 03", "byte": 5, "skip": [0, 29, 30, 31, 32, 33, 34, 255], "scale": 0.5, "offset": 16.5, "max": 32},
+        {"signal": "ac_right", "when": "2E 03", "byte": 6, "skip": [0, 29, 30, 31, 32, 33, 34, 255], "scale": 0.5, "offset": 16.5, "max": 32},
+        {"signal": "seat_heat_left", "when": "2E 03", "byte": 7, "mask": 240, "max": 3},
+        {"signal": "seat_heat_right", "when": "2E 03", "byte": 7, "mask": 15, "max": 3}
       ]
     }
   ]

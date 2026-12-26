@@ -7,29 +7,16 @@ import android.content.Context;
 import android.provider.Settings;
 import android.text.InputType;
 
-import org.json.JSONArray;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
-/** The settings' page about signals: where they come from, what is heard now, and the guide that finds a new one together with the user. */
+/** The settings' page about signals: what is heard now, where it comes from, and how to map the rest from a computer. */
 final class SensorPage {
     private static final Map<String, String> NAMES = new LinkedHashMap<>();
-    private static final String[][] GROUPS = {
-            {"Gigi dan jalan", "gear", "reverse", "speed", "rpm", "steering", "brake", "handbrake", "clutch", "throttle"},
-            {"Pintu", "door_fl", "door_fr", "door_rl", "door_rr", "trunk", "hood"},
-            {"Lampu dan sein", "turn_left", "turn_right", "lamps_small", "lamps_low", "lamps_high", "lamps_fog"},
-            {"Bensin, baterai, dan mesin", "fuel", "fuel_percent", "battery", "range", "power", "coolant", "gearbox", "oil_temp", "oil_life", "volts", "odometer", "check_engine", "charging"},
-            {"Ban", "tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "tyre_temp_fl", "tyre_temp_fr", "tyre_temp_rl", "tyre_temp_rr"},
-            {"Kabin", "outside", "cabin_temp", "ac_on", "ac_left", "ac_right", "ac_fan", "belt_open", "belt_passenger_open"},
-            {"Sensor parkir"}};
-
     static {
         String[] all = {"gear", "Posisi gigi", "reverse", "Gigi mundur (R)", "speed", "Kecepatan", "rpm", "Putaran mesin", "steering", "Sudut setir", "brake", "Rem", "door_fl", "Pintu kiri depan", "door_fr", "Pintu kanan depan",
                 "door_rl", "Pintu kiri belakang", "door_rr", "Pintu kanan belakang", "trunk", "Bagasi", "hood", "Kap mesin", "turn_left", "Sein kiri", "turn_right", "Sein kanan", "lamps_small", "Lampu kecil", "lamps_low", "Lampu utama",
@@ -49,12 +36,6 @@ final class SensorPage {
     private final SettingsView panel;
     private final Context context;
     private Lab lab;
-    /** What the guide looks for, as Finder.what; the states that it asks for next. */
-    private String signal;
-    private int kind;
-    private boolean recording, results, kept;
-    private long since;
-    private int stop;
 
     SensorPage(SettingsView panel) {
         this.panel = panel;
@@ -70,54 +51,25 @@ final class SensorPage {
     private static final String[] COMMON = {"gear", "reverse", "speed", "rpm", "steering", "brake", "door_fl", "door_fr", "door_rl", "door_rr", "trunk", "turn_left", "turn_right", "lamps_small", "lamps_low", "fuel", "coolant", "outside", "volts"};
     /** 0: what is not heard, 1: what is; -1: whichever has something to do. */
     private int tab = -1;
-    /** The guide was opened for one signal, so one step back leaves it. */
-    private boolean direct;
     private boolean forgetting;
 
     void closed() {
         tab = -1;
-        direct = forgetting = false;
+        forgetting = false;
         if (lab == null) return;
         lab.quit();
         lab = null;
-        signal = null;
-        recording = results = kept = false;
-    }
-
-    /** One step back within the guide. */
-    boolean back() {
-        forgetting = false;
-        if (signal == null || direct && !results && (lab == null || lab.tried == null)) {
-            closed();
-            return false;
-        }
-        if (lab != null && lab.tried != null) lab.attempt(null);
-        else if (results) results = false;
-        else {
-            signal = null;
-            recording = kept = false;
-        }
-        panel.top();
-        return true;
     }
 
     void draw(Sheet s, String inner) {
         if (inner == null) {
-            if (lab != null && !lab.records()) {
-                lab.quit();
-                lab = null;
-                signal = null;
-                direct = recording = results = kept = false;
-            }
+            if (lab != null && !lab.records()) closed();
             overview(s);
         } else if (inner.equals("help")) help(s);
         else if (inner.equals("profile")) panel.profiles(s);
         else if (inner.equals("raw")) raw(s);
-        else if (inner.equals("scan")) scan(s);
         else if (inner.equals("address")) addresses(s);
         else if (inner.equals("adb")) adb(s);
-        else if (signal == null) choose(s);
-        else guide(s);
     }
 
     // ---- where the signals come from
@@ -128,6 +80,7 @@ final class SensorPage {
             case "settings": return "Setelan sistem head unit";
             case "broadcast": return "Siaran dari head unit";
             case "nwd": return "Layanan NWD";
+            case "fyt": return "Layanan FYT";
             case "property": return "Android Automotive (VHAL)";
             case "obd": return "Adaptor OBD-II";
             case "network": return "Jaringan (ESP32, candump)";
@@ -147,6 +100,10 @@ final class SensorPage {
         for (String id : COMMON) if (heard(id)) got++;
         else if (Switch.on(id)) not++;
         s.row("unit", Icons.UNIT, Lang.f("Head unit %s", HeadUnit.name(context)), Lang.f("%s terbaca · %s belum", got, not), null, null, s.t.ink);
+        if (unmapped()) s.row("car", Icons.CAR, Vehicle.now.name, Lang.t("Sensor khusus mobil ini belum dipetakan"), null, null, s.t.ink);
+        if (panel.text(Prefs.PROFILE, Garage.AUTO).equals(CarList.PROFILE)) s.row("car", Icons.CAR, Vehicle.now.name, Lang.t("Cara baca dari daftar head unit, belum dicoba di mobil"), null, null, s.t.ink);
+        if (Garage.custom(context)) s.row("car", Icons.CAR, Lang.t("Custom") + "  ·  " + Vehicle.now.name, Lang.t("Dipetakan sendiri"), null, null, s.t.ink);
+        s.row("adb", Icons.CHIP, Lang.t("Petakan dengan AI lewat ADB"), Lang.t("Sambungkan komputer, lalu minta asisten AI memetakan mobilmu."), null, () -> panel.into("adb", Lang.t("Petakan lewat ADB")), s.t.ink);
         boolean logs = false;
         for (Source o : panel.host.signals().sources) logs |= o.what.type.equals("log") && !LogSource.allowed(context);
         if (logs) permission(s);
@@ -155,17 +112,19 @@ final class SensorPage {
         s.choice("tab", null, new String[]{Lang.t("Belum terbaca"), Lang.t("Terbaca")}, shown, i -> tab = i);
         s.gap(6);
         if (shown == 0) {
-            for (String id : COMMON) if (!heard(id) && Switch.on(id) && (Signal.of(id) != null || Extra.of(id) != null)) s.row("miss" + id, -1, name(id), null, Lang.t("Petakan"), () -> {
-                panel.into("lab", Lang.t("Petakan sensor"));
-                direct = true;
-                begin(id);
-            }, s.t.ink);
-            if (not == 0) s.note(Lang.t("Semua yang umum sudah terbaca."));
-            s.row("others", Icons.LOCATE, Lang.t("Sensor lainnya"), null, () -> panel.into("lab", Lang.t("Petakan sensor")));
+            List<String> missing = new ArrayList<>();
+            for (String id : COMMON) if (!heard(id) && Switch.on(id) && (Signal.of(id) != null || Extra.of(id) != null)) missing.add(name(id));
+            if (missing.isEmpty()) s.note(Lang.t("Semua yang umum sudah terbaca."));
+            else s.pairs(missing);
         } else signals(s);
         s.gap(10);
-        s.row("help", Icons.INFO, Lang.t("Sensor tidak terbaca?"), Lang.t("Adaptor, komputer, cara baca"), null, () -> panel.into("help", Lang.t("Sensor tidak terbaca?")), s.t.ink);
+        s.row("help", Icons.INFO, Lang.t("Sensor tidak terbaca?"), Lang.t("Cara baca, adaptor OBD-II, jaringan"), null, () -> panel.into("help", Lang.t("Sensor tidak terbaca?")), s.t.ink);
         panel.body.postInvalidateDelayed(300);
+    }
+
+    /** A car of the catalog was chosen whose signals nobody has mapped for this unit, and the user has not done it either. */
+    private boolean unmapped() {
+        return panel.prefs.contains(Prefs.CAR_SPEC) && panel.text(Prefs.PROFILE, Garage.AUTO).equals(Garage.AUTO) && Garage.changes(context).optJSONArray("sources") == null;
     }
 
     private void permission(Sheet s) {
@@ -182,15 +141,8 @@ final class SensorPage {
             String says = o.state == Source.SPEAKS ? "Terbaca" : o.state == Source.BLOCKED ? "Perlu izin" : o.state == Source.FAILED ? "Gagal" : "Menunggu";
             s.row("src" + o.number, Icons.WAVE, Lang.t(source(o.what.type)), o.about == null ? o.what.id : o.what.id + " · " + o.about, Lang.t(says), null, o.state == Source.SPEAKS ? s.t.ink : s.t.second);
         }
-        if (all.sources.isEmpty()) s.note(Lang.t("Belum ada sumber sinyal. Pilih cara baca, sambungkan OBD-II, atau cari di log sistem."));
-        s.heading(Lang.t("Memetakan sensor"));
-        s.row("adb", Icons.CHIP, Lang.t("Lewat ADB dari komputer"), Lang.t("Disarankan. Semua yang didengar head unit terbaca sekaligus, dan AI bisa ikut membantu."), null, () -> panel.into("adb", Lang.t("Petakan lewat ADB")), s.t.ink);
-        s.row("lab", Icons.LOCATE, Lang.t("Di sini bersama pemandu"), Lang.t("Cadangan tanpa komputer: gerakkan sesuatu di mobil, lalu pastikan hasilnya."), null, () -> panel.into("lab", Lang.t("Petakan sensor")), s.t.ink);
+        if (all.sources.isEmpty()) s.note(Lang.t("Belum ada sumber sinyal. Pilih cara baca, sambungkan OBD-II, atau petakan lewat ADB."));
         s.row("raw", Icons.TALK, Lang.t("Pesan mentah dan rekaman"), null, () -> panel.into("raw", Lang.t("Pesan mentah")));
-        s.row("scan", Icons.SEARCH, Lang.t("Cari CAN box di log sistem"), null, () -> {
-            panel.into("scan", Lang.t("Cari di log sistem"));
-            lab().scan(10);
-        });
         s.heading(Lang.t("Adaptor OBD-II"));
         panel.pick(s, Prefs.OBD, null, "off", new String[]{"off", "bluetooth", "wifi"}, new String[]{"Mati", "Bluetooth", "Wi-Fi"}, SettingsView.SOURCES);
         String obd = panel.text(Prefs.OBD, "off");
@@ -233,10 +185,10 @@ final class SensorPage {
         String at = Links.address();
         s.note(Lang.t("Dengan kabel USB, atau di Wi-Fi yang sama:"));
         code(s, "adb connect " + (at == null ? "IP" : at) + ":5555");
-        s.heading(Lang.t("3. Jalankan alatnya"));
-        s.note(Lang.t("Unduh kode Anima di komputer, lalu:"));
+        s.heading(Lang.t("3. Minta AI memetakan"));
+        s.note(Lang.t("Buka folder kode Anima di komputer dengan asisten AI, lalu minta: \"petakan mobilku\". Panduannya ada di docs/AI_MAPPING.md; AI selalu bertanya dahulu sebelum memasang sensor."));
+        s.note(Lang.t("Tanpa AI, mulai dengan:"));
         code(s, "python tools/probe.py doctor");
-        s.note(Lang.t("Atau buka foldernya dengan asisten AI dan minta: \"petakan mobilku\". Panduannya ada di docs/AI_MAPPING.md; AI selalu bertanya dahulu sebelum memasang sensor."));
         s.note(Lang.t("Alat ini hanya mendengarkan. Setelah selesai, matikan lagi ADB jaringan: siapa pun di Wi-Fi yang sama bisa memakainya."));
         panel.body.postInvalidateDelayed(1500);
     }
@@ -343,229 +295,5 @@ final class SensorPage {
             s.y += 26;
         }
         if (l.lines.isEmpty()) s.note(Lang.t("Menunggu pesan…"));
-    }
-
-    private void scan(Sheet s) {
-        Lab l = lab();
-        s.note(Lang.t("Banyak head unit menulis pesan CAN box ke log sistem. Anima mendengarkan 10 detik dan mencari baris yang berisi byte. Buka-tutup pintu atau nyalakan lampu selama mencari."));
-        if (!LogSource.allowed(context)) {
-            s.buttons("grant", new String[]{Lang.t("Beri izin baca log")}, true, i -> grant());
-            return;
-        }
-        if (l.scanning) s.note(Lang.t("Mendengarkan…"));
-        else s.buttons("again", new String[]{Lang.t("Cari lagi")}, true, i -> l.scan(10));
-        if (l.tags != null) for (Lab.Tag t : l.tags) s.row("tag" + t.name, Icons.WAVE, t.name, t.example, String.valueOf(t.lines), () -> {
-            try {
-                Lab.listen(context, t);
-                panel.host.apply(SettingsView.SOURCES);
-                closed();
-                panel.show("sensors");
-                panel.say(Lang.f("%s sekarang jadi sumber sinyal. Lanjutkan dengan memetakan sensor.", t.name));
-            } catch (JSONException e) {
-                panel.say(e.getMessage());
-            }
-        }, s.t.ink);
-        if (!l.scanning && l.tags != null && l.tags.isEmpty()) s.note(Lang.t("Tidak ada baris yang berisi byte."));
-    }
-
-    // ---- the guide
-
-    private void choose(Sheet s) {
-        lab();
-        s.note(Lang.t("Pilih apa yang ingin dipetakan. Anima hanya mendengarkan; mobil tidak menerima perintah apa pun."));
-        for (String[] g : GROUPS) {
-            s.heading(Lang.t(g[0]));
-            List<String> ids = new ArrayList<>(Arrays.asList(g).subList(1, g.length));
-            if (ids.isEmpty()) for (int side = 0; side < Park.SIDES; side++) for (int i = 0; i < Park.EACH; i++) ids.add(Park.id(side, i));
-            for (String id : ids) entry(s, id);
-        }
-        s.heading(Lang.t("Lainnya"));
-        for (Extra e : Extra.all()) {
-            boolean listed = e.id.startsWith("park_");
-            for (String[] g : GROUPS) listed |= Arrays.asList(g).contains(e.id);
-            if (!listed) entry(s, e.id);
-        }
-        s.gap(8);
-        s.buttons("new", new String[]{Lang.t("Sensor baru buatanku")}, false, i -> panel.ask(Lang.t("Nama sensor"), "", InputType.TYPE_CLASS_TEXT, this::invent));
-    }
-
-    /** A sensor that nobody has thought of: it gets a name, and with it a card. */
-    private void invent(String name) {
-        String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-        if (id.isEmpty()) return;
-        try {
-            JSONObject o = new JSONObject().put("id", id).put("name", name), all = Garage.changes(context);
-            Extra.declare(o);
-            JSONArray named = all.optJSONArray("signals");
-            if (named == null) all.put("signals", named = new JSONArray());
-            named.put(o);
-            Garage.change(context, all);
-            begin(id);
-        } catch (JSONException e) {
-            panel.say(e.getMessage());
-        }
-    }
-
-    private void entry(Sheet s, String id) {
-        CarSignals all = panel.host.signals();
-        Signal k = Signal.of(id);
-        Extra e = k == null ? Extra.of(id) : null;
-        if (k == null && e == null) return;
-        Source from = all.from(k != null ? k.ordinal() : Signal.COUNT + e.slot);
-        s.row("map" + id, -1, name(id), null, Lang.t(from != null ? "Terbaca" : "Belum"), () -> begin(id), from != null ? s.t.second : s.t.ink);
-    }
-
-    private void begin(String id) {
-        signal = id;
-        Signal k = Signal.of(id);
-        kind = k != null ? k.kind == 'f' ? Finder.FLAG : k.kind == 'g' ? Finder.PLACE : Finder.NUMBER : Extra.of(id).flag ? Finder.FLAG : Finder.NUMBER;
-        lab().look(id, kind);
-        recording = results = kept = false;
-        stop = 0;
-        panel.top();
-    }
-
-    /** The places of the lever that this car has. */
-    private static String[] levers() {
-        if (!Vehicle.now.manual) return new String[]{"P", "R", "N", "D"};
-        String[] all = new String[Vehicle.now.steps + 2];
-        all[0] = "N";
-        for (int i = 1; i <= Vehicle.now.steps; i++) all[i] = String.valueOf(i);
-        all[all.length - 1] = "R";
-        return all;
-    }
-
-    private static final long LONG_MS = 4000;
-
-    private void record(float value, String name) {
-        Lab l = lab();
-        l.finder.begin(value, name);
-        l.mark(signal + " = " + name);
-        recording = true;
-        since = System.currentTimeMillis();
-        panel.postDelayed(() -> {
-            if (!recording || lab != l || l.finder == null) return;
-            recording = false;
-            l.finder.rest();
-            stop++;
-            panel.body.invalidate();
-        }, LONG_MS);
-    }
-
-    private void guide(Sheet s) {
-        Lab l = lab();
-        s.type(24, Theme.medium, s.t.ink, android.graphics.Paint.Align.LEFT);
-        s.c.drawText(s.fit(name(signal), s.right - s.left), s.left, s.y + 24, s.text);
-        s.y += 44;
-        if (kept) {
-            s.note(Lang.f("%s sudah terpasang. Nilainya sekarang langsung dipakai di layar dan bisa disematkan sebagai kartu.", name(signal)));
-            s.buttons("next", new String[]{Lang.t("Petakan yang lain"), Lang.t("Selesai")}, true, i -> {
-                signal = null;
-                kept = false;
-                if (i == 1) panel.back();
-                panel.top();
-            });
-            return;
-        }
-        if (l.tried != null) {
-            attempt(s, l);
-            return;
-        }
-        if (results) {
-            results(s, l);
-            return;
-        }
-        s.value(Lang.t("Pesan yang didengar"), String.valueOf(l.heard), s.t.ink);
-        s.gap(6);
-        if (l.finder.steps() == 0 && !recording) s.note(Lang.t(kind == Finder.PLACE ? "Dengan mobil berhenti dan rem diinjak, pindahkan tuas ke sebuah posisi, lalu ketuk posisi itu di bawah. Ulangi untuk setiap posisi."
-                : kind == Finder.FLAG ? "Biarkan dahulu dalam keadaan mati atau tertutup, lalu ketuk Rekam. Setelah itu ikuti langkahnya." : "Baca angkanya di dashboard, lalu ketikkan di sini. Ulangi dengan dua atau tiga angka yang berbeda jauh."));
-        for (int i = 0; i < l.finder.steps(); i++) s.value((i + 1) + ". " + Lang.t(l.finder.name(i)), Lang.t(recording && i == l.finder.steps() - 1 ? "Merekam…" : "Terekam"), s.t.ink);
-        if (recording) {
-            s.bar((System.currentTimeMillis() - since) / (float) LONG_MS, s.t.blue);
-            s.note(Lang.t("Tahan keadaan ini sampai selesai."));
-            panel.body.postInvalidateDelayed(60);
-            return;
-        }
-        s.gap(8);
-        if (kind == Finder.PLACE) {
-            String[] all = levers();
-            s.choice("lever", Lang.t("Tuas sekarang di"), all, -1, i -> record(Signal.lever(all[i]), all[i]));
-        } else if (kind == Finder.FLAG) {
-            boolean on = l.finder.steps() % 2 == 1;
-            s.note(Lang.f(on ? "Sekarang nyalakan atau buka: %s. Lalu ketuk Rekam." : "Sekarang matikan atau tutup: %s. Lalu ketuk Rekam.", name(signal)));
-            s.buttons("rec", new String[]{Lang.t("Rekam")}, true, i -> record(on ? 1 : 0, on ? "Nyala" : "Mati"));
-        } else s.buttons("rec", new String[]{Lang.t("Ketik angka dan rekam")}, true, i -> panel.ask(Lang.t("Angka di dashboard"), "", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED, v -> {
-            try {
-                record(Float.parseFloat(v.replace(',', '.')), v);
-            } catch (NumberFormatException ignored) { }
-        }));
-        int least = kind == Finder.FLAG ? 4 : 2;
-        if (l.finder.steps() > 0) s.buttons("done", l.finder.steps() >= least ? new String[]{Lang.t("Cari sinyalnya"), Lang.t("Hapus yang terakhir")} : new String[]{Lang.t("Hapus yang terakhir")}, false, i -> {
-            if (i == 0 && l.finder.steps() >= least) {
-                results = true;
-                found = l.finder.find();
-                panel.top();
-            } else l.finder.undo();
-        });
-    }
-
-    private List<Finder.Found> found = new ArrayList<>();
-
-    private void results(Sheet s, Lab l) {
-        if (found.isEmpty()) {
-            s.note(Lang.t("Tidak ada pesan yang berubah persis seperti langkahmu. Tambahkan langkah lagi, periksa sumber sinyal, atau sensor ini memang tidak dikirim ke head unit."));
-            s.buttons("more", new String[]{Lang.t("Tambah langkah"), Lang.t("Ulang dari awal")}, true, i -> {
-                results = false;
-                if (i == 1) begin(signal);
-            });
-            return;
-        }
-        s.note(Lang.f("%s kemungkinan, yang paling cocok di atas. Pilih satu untuk dicoba.", found.size()));
-        for (int i = 0; i < found.size(); i++) {
-            Finder.Found f = found.get(i);
-            s.row("found" + i, -1, f.says, f.source, null, () -> {
-                l.attempt(f);
-                panel.top();
-            }, s.t.ink);
-        }
-        s.gap(8);
-        s.buttons("more", new String[]{Lang.t("Tambah langkah agar lebih pasti")}, false, i -> results = false);
-    }
-
-    /** Nothing is taken over before the user has seen it follow their hand. */
-    private void attempt(Sheet s, Lab l) {
-        String now = Float.isNaN(l.says) ? "–" : kind == Finder.FLAG ? Lang.t(l.says != 0 ? "Nyala" : "Mati") : kind == Finder.PLACE ? lever(l.says) : trim(l.says);
-        s.box(s.left - Sheet.OUT, s.y, s.right + Sheet.OUT, s.y + 130, Sheet.ROUND, Sheet.card(s.t.night));
-        s.type(60, Theme.medium, s.t.ink, android.graphics.Paint.Align.CENTER);
-        s.c.drawText(now, (s.left + s.right) / 2, s.y + 84, s.text);
-        s.y += 142;
-        s.note(l.tried.says);
-        s.paragraph(Lang.t(kind == Finder.PLACE ? Vehicle.now.manual ? "Coba gigi 1, lalu gigi tertinggi, lalu R. Apakah angka di atas selalu benar?" : "Coba pindahkan dari P ke D, lalu ke R. Apakah huruf di atas selalu benar?"
-                : kind == Finder.FLAG ? "Nyalakan dan matikan beberapa kali. Apakah tulisan di atas ikut berubah?" : "Apakah angka di atas sama dengan yang di dashboard, juga saat berubah?"), s.left, s.y, s.right - s.left, 21, s.t.ink);
-        s.y += 70;
-        s.buttons("sure", new String[]{Lang.t("Ya, pasang di sini"), Lang.t("Bukan ini")}, true, i -> {
-            if (i == 1) {
-                l.mark("not this one");
-                l.attempt(null);
-                return;
-            }
-            try {
-                l.keep();
-                kept = true;
-                results = false;
-                lab.quit();
-                lab = null;
-                panel.host.apply(SettingsView.SOURCES);
-                panel.top();
-            } catch (JSONException e) {
-                panel.say(e.getMessage());
-            }
-        });
-        panel.body.postInvalidateDelayed(120);
-    }
-
-    private static String lever(float v) {
-        int n = (int) v;
-        return n >= CarState.FIRST ? String.valueOf(n - CarState.FIRST + 1) : n == CarState.PARK ? "P" : n == CarState.REVERSE ? "R" : n == CarState.NEUTRAL ? "N" : n == CarState.DRIVE ? "D" : "?";
     }
 }

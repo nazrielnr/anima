@@ -44,13 +44,13 @@ Untuk melihat-lihat tanpa mobil, nyalakan *Mode demo* di *Setelan → Mobil*.
    ```
    dengan alamat head unit-mu. Baris kedua mengizinkan Anima membaca CAN box di log sistem.
 
-Anima juga menuntun ke sana: *Setelan → Sensor → Sensor tidak terbaca? → Lewat ADB dari komputer*. Tanpa komputer, ada pemandu di dalam launcher yang memetakan sensor langkah demi langkah.
+Anima juga menuntun ke sana: *Setelan → Sensor → Petakan dengan AI lewat ADB*. Pemetaan butuh komputer; di launcher sendiri tidak ada layar pemetaan.
 
 > Biarkan debugging jaringan menyala hanya di jaringan milikmu sendiri. Siapa pun di jaringan itu bisa menjangkau head unit.
 
 ## Memetakan mobilmu
 
-Lihat dulu apakah sudah ada yang mengerjakannya: *Setelan → Mobil → Ganti*. Kalau belum, butuh sekitar satu malam:
+Lihat dulu apakah sudah ada yang mengerjakannya: *Setelan → Mobil → Ganti*. Di situ juga ada mobil yang didaftar aplikasi CAN bawaan head unit NWD dan FYT, dibaca seperti cara aplikasi itu membacanya dan [belum dicoba di mobil](docs/SENSORS.md#cars-from-the-head-units-own-list). Kalau belum, butuh sekitar satu malam:
 
 ```
 python tools/probe.py doctor        # semuanya tersambung?

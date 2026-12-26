@@ -48,7 +48,7 @@ final class Take {
             switch (what) {
                 case PROFILE: {
                     String id = Garage.take(c, Garage.text(in));
-                    Prefs.of(c).edit().putString(Prefs.PROFILE, id).commit();
+                    Garage.use(c, id);
                     return Lang.f("Profil %s dipakai.", id);
                 }
                 case MODEL: {

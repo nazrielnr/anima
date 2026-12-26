@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "chevrolet-trax-fyt",
+  "extends": "fyt",
+  "name": "Chevrolet Trax (FYT)",
+  "note": "Trax generasi pertama dengan head unit FYT, di aplikasi CAN-nya dipilih GM Trax dengan kotak Raise. Diambil dari aplikasinya, belum dicoba di mobil. Kalau pintu depan tertukar, pakai profil FYT biasa untuk pintunya.",
+  "car": {
+    "energy": "fuel",
+    "tank": 53,
+    "tankReserve": 7,
+    "tankSoon": 12,
+    "wheelbase": 2.555,
+    "steeringRatio": 15.5,
+    "wheelRadius": 0.345,
+    "tyreLow": 200,
+    "tyreFlat": 172,
+    "tyreHigh": 300,
+    "gears": [
+      4.41,
+      2.85,
+      1.84,
+      1.4,
+      0.963,
+      0.722
+    ],
+    "gearsLeast": [
+      3.85,
+      2.3,
+      1.57,
+      1.14,
+      0.83,
+      0.64
+    ],
+    "rpmPerKmh": 27.4,
+    "model": "trax",
+    "paint": "#272B2F"
+  },
+  "sources": [
+    {
+      "id": "service",
+      "type": "fyt",
+      "rules": [
+        {"signal": "door_fl", "property": 2, "is": 1},
+        {"signal": "door_fr", "property": 1, "is": 1},
+        {"signal": "coolant", "property": 200, "skip": 0, "offset": -40},
+        {"signal": "oil_life", "property": 201, "skip": 0, "max": 100},
+        {"signal": "fuel", "property": 202, "skip": 0, "max": 63},
+        {"signal": "volts", "property": 203, "skip": 0, "scale": 0.1},
+        {"signal": "gearbox", "property": 206, "skip": 0, "offset": -40},
+        {"signal": "tyre_fl", "property": 174, "skip": 0, "scale": 4, "max": 599},
+        {"signal": "tyre_fr", "property": 175, "skip": 0, "scale": 4, "max": 599},
+        {"signal": "tyre_rl", "property": 176, "skip": 0, "scale": 4, "max": 599},
+        {"signal": "tyre_rr", "property": 177, "skip": 0, "scale": 4, "max": 599}
+      ]
+    }
+  ]
+}
