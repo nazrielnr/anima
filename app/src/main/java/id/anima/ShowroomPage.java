@@ -2,6 +2,7 @@ package id.anima;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.text.InputType;
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /** Choosing one's car from those that the community has mapped, and handing one's own in. In the settings under "Mobil". */
 final class ShowroomPage {
@@ -59,97 +61,106 @@ final class ShowroomPage {
         }, "showroom").start();
     }
 
-    /** what: "", "make/ID", "car/ID" or "share". */
+    /** what: "" for the makes, "make/ID" for its types, "type/ID/NAME" for the years, "none" or "share". */
     void draw(Sheet s, String what) {
         load();
-        if (what.startsWith("make/")) {
-            String id = what.substring(5);
-            for (Showroom.Car c : all) if (c.make.equals(id)) row(s, c);
-        } else if (what.startsWith("car/")) {
-            for (Showroom.Car c : all) if (c.id.equals(what.substring(4))) car(s, c);
-        } else if (what.equals("share")) share(s);
+        if (fetching != null) {
+            s.bar(Math.max(0, part), s.t.blue);
+            s.buttons("stop", new String[]{Lang.t("Batalkan")}, false, i -> stop = true);
+        }
+        if (what.startsWith("make/")) types(s, what.substring(5));
+        else if (what.startsWith("type/")) {
+            String[] w = what.split("/", 3);
+            steps(s, 2);
+            for (Showroom.Car c : all) if (c.make.equals(w[1]) && c.model.equals(w[2])) row(s, c, c.years().isEmpty() ? c.model : c.years());
+        } else if (what.equals("none")) none(s);
+        else if (what.equals("share")) share(s);
         else makes(s);
     }
 
+    /** Where one is on the way to one's car. */
+    private void steps(Sheet s, int at) {
+        String[] all = {Lang.t("Merek"), Lang.t("Tipe"), Lang.t("Tahun")};
+        s.note((at + 1) + " / " + all.length + "  ·  " + all[at]);
+    }
+
     private void makes(Sheet s) {
-        s.note(Lang.t("Pilih mobilmu, dan bentuk 3D serta pemetaan sensornya langsung dipakai. Daftar ini dibuat bersama oleh para pemakai Anima."));
-        s.buttons("find", new String[]{words.isEmpty() ? Lang.t("Cari, misalnya Avanza 2020") : words, Lang.t("Bagikan mobilku")}, false, i -> {
-            if (i == 1) panel.into("catalog/share", Lang.t("Bagikan mobilku"));
-            else panel.ask(Lang.t("Merek, model, atau tahun"), words, InputType.TYPE_CLASS_TEXT, t -> {
-                words = t;
-                panel.top();
-            });
-        });
+        s.buttons("find", new String[]{words.isEmpty() ? Lang.t("Cari, misalnya Avanza 2020") : words}, false, i -> panel.ask(Lang.t("Merek, model, atau tahun"), words, InputType.TYPE_CLASS_TEXT, t -> {
+            words = t;
+            panel.top();
+        }));
         if (!words.isEmpty()) {
             int n = 0;
             for (Showroom.Car c : all) if (c.fits(words)) {
-                row(s, c);
+                row(s, c, Showroom.brand(c.make) + " " + c.model + " " + c.years());
                 n++;
             }
-            if (n == 0) s.note(Lang.t("Belum ada mobil itu. Pilih mobil yang mirip atau petakan sensornya sendiri di halaman Sensor, lalu bagikan."));
-            if (n == 0) map(s);
+            if (n == 0) s.note(Lang.t("Belum ada mobil itu."));
             s.gap(8);
             s.buttons("clear", new String[]{Lang.t("Hapus pencarian")}, false, i -> words = "");
-            return;
+        } else {
+            steps(s, 0);
+            TreeMap<String, TreeSet<String>> makes = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            for (Showroom.Car c : all) {
+                if (!makes.containsKey(c.make)) makes.put(c.make, new TreeSet<>());
+                makes.get(c.make).add(c.model);
+            }
+            List<String> ids = new ArrayList<>(makes.keySet());
+            int columns = s.columns(146);
+            float each = s.tileWide(columns);
+            for (int i = 0; i < ids.size(); i++) {
+                String id = ids.get(i);
+                float x = s.tile(i, columns), y = s.y + i / columns * (128 + Sheet.GAP);
+                if (!s.seen(y, 128)) continue;
+                s.box(x, y, x + each, y + 128, Sheet.ROUND, s.on("mk" + id) ? s.t.line : Sheet.card(s.t.night));
+                Brand b = Showroom.sign(id);
+                s.fill.setColor(s.t.ink);
+                if (b != null) b.draw(s.c, x + each / 2, y + 46, 50, s.fill);
+                s.type(17, Theme.medium, s.t.ink, Paint.Align.CENTER);
+                s.c.drawText(s.fit(Showroom.brand(id), each - 16), x + each / 2, y + 95, s.text);
+                s.type(14.5f, Theme.regular, s.t.second, Paint.Align.CENTER);
+                s.c.drawText(Lang.f("%d tipe", makes.get(id).size()), x + each / 2, y + 114, s.text);
+                s.hit("mk" + id, x, y, x + each, y + 128, () -> panel.into("catalog/make/" + id, Showroom.brand(id)));
+            }
+            s.y += (ids.size() + columns - 1) / columns * (128 + Sheet.GAP);
+            s.gap(6);
         }
-        TreeMap<String, Integer> makes = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        for (Showroom.Car c : all) makes.put(c.make, 1 + (makes.containsKey(c.make) ? makes.get(c.make) : 0));
-        List<String> ids = new ArrayList<>(makes.keySet());
-        int columns = s.columns(146);
-        float each = s.tileWide(columns);
-        for (int i = 0; i < ids.size(); i++) {
-            String id = ids.get(i);
-            float x = s.tile(i, columns), y = s.y + i / columns * (128 + Sheet.GAP);
-            if (!s.seen(y, 128)) continue;
-            s.box(x, y, x + each, y + 128, Sheet.ROUND, s.on("mk" + id) ? s.t.line : Sheet.card(s.t.night));
-            Brand b = Showroom.sign(id);
-            s.fill.setColor(s.t.ink);
-            if (b != null) b.draw(s.c, x + each / 2, y + 46, 50, s.fill);
-            s.type(17, Theme.medium, s.t.ink, Paint.Align.CENTER);
-            s.c.drawText(s.fit(Showroom.brand(id), each - 16), x + each / 2, y + 95, s.text);
-            s.type(14.5f, Theme.regular, s.t.second, Paint.Align.CENTER);
-            s.c.drawText(Lang.f("%d mobil", makes.get(id)), x + each / 2, y + 114, s.text);
-            s.hit("mk" + id, x, y, x + each, y + 128, () -> panel.into("catalog/make/" + id, Showroom.brand(id)));
-        }
-        s.y += (ids.size() + columns - 1) / columns * (128 + Sheet.GAP);
-        s.gap(6);
-        s.note(asking ? Lang.t("Memeriksa daftar terbaru…") : trouble != null ? Lang.f("Daftar tersimpan; yang terbaru belum bisa diambil (%s).", trouble) : Lang.f("%d mobil. Daftar terbaru.", all.size()));
+        s.row("none", Icons.CAR, Lang.t("Mobilku tidak ada"), null, () -> panel.into("catalog/none", Lang.t("Mobilku tidak ada")));
+        if (words.isEmpty()) s.note(asking ? Lang.t("Memeriksa daftar terbaru…") : trouble != null ? Lang.f("Daftar tersimpan; yang terbaru belum bisa diambil (%s).", trouble) : Lang.f("%d mobil. Daftar terbaru.", all.size()));
+    }
+
+    private void types(Sheet s, String make) {
+        steps(s, 1);
+        TreeSet<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Showroom.Car c : all) if (c.make.equals(make)) names.add(c.model);
+        for (String name : names) s.row("t" + name, -1, name, null, () -> panel.into("catalog/type/" + make + "/" + name, Showroom.brand(make) + " " + name));
     }
 
     private static String status(int s) { return Lang.t(s == Showroom.PROVEN ? "Terbukti" : s == Showroom.WORKS ? "Dipakai pembuatnya" : "Data dasar"); }
 
-    private void row(Sheet s, Showroom.Car c) {
-        String about = c.years() + (c.unit.isEmpty() ? "" : "  ·  " + c.unit);
-        s.row("c" + c.id, -1, Showroom.brand(c.make) + " " + c.model, about, status(c.status), () -> panel.into("catalog/car/" + c.id, Showroom.brand(c.make) + " " + c.model), s.t.ink);
+    /** One car to take with a touch. */
+    private void row(Sheet s, Showroom.Car c, String name) {
+        String now = panel.text(Prefs.CAR, "");
+        boolean used = now.startsWith(c.id + "@"), older = used && !now.endsWith("@" + c.profileSum);
+        String about = older ? Lang.t("Ada pembaruan. Ketuk untuk memasang.")
+                : c.signals.isEmpty() ? Lang.t("Bentuk dan tangki saja. Sensor dibaca dari head unit.")
+                : Lang.f("%s sensor dipetakan", c.signals.size()) + (c.unit.isEmpty() ? "" : "  ·  " + c.unit);
+        if (!c.by.isEmpty() && !c.signals.isEmpty()) about += "  ·  " + c.by;
+        s.row("c" + c.id, -1, name, about, used ? Lang.t("Dipakai") : status(c.status), () -> take(c), s.t.ink);
     }
 
-    private void car(Sheet s, Showroom.Car c) {
-        boolean used = panel.text(Prefs.CAR, "").startsWith(c.id + "@"), older = used && !panel.text(Prefs.CAR, "").endsWith("@" + c.profileSum);
-        s.note(Lang.t(c.status == Showroom.PROVEN ? "Angka sensornya sudah dibandingkan dengan panel instrumen mobilnya."
-                : c.status == Showroom.WORKS ? "Pemetaannya dipakai sehari-hari oleh pembuatnya."
-                : "Baru data dasar mobilnya: bentuk, tangki, dan transmisi. Sensornya dibaca lewat OBD-II, atau petakan sendiri di halaman Sensor."));
-        if (!c.years().isEmpty()) s.value(Lang.t("Tahun"), c.years(), s.t.ink);
-        if (!c.unit.isEmpty()) s.value(Lang.t("Head unit"), c.unit, s.t.ink);
-        s.value(Lang.t("Tenaga"), Lang.t(c.energy.equals("electric") ? "Listrik" : c.energy.equals("hybrid") ? "Hibrida" : "Bahan bakar"), s.t.ink);
-        if (!c.gearbox.isEmpty()) s.value(Lang.t("Transmisi"), Lang.t(c.gearbox.equals("manual") ? "Manual" : "Otomatis"), s.t.ink);
-        s.value(Lang.t("Model 3D"), c.model3d.isEmpty() ? Cars.name(c.body) : Lang.f("Khusus mobil ini, %s MB", Units.number(c.size / 1048576f, 1)), s.t.ink);
-        s.value(Lang.t("Dibuat oleh"), c.by.isEmpty() ? "–" : c.by, s.t.ink);
-        if (!c.updated.isEmpty()) s.value(Lang.t("Diperbarui"), c.updated, s.t.ink);
-        s.gap(10);
-        if (c.id.equals(fetching)) {
-            s.bar(Math.max(0, part), s.t.blue);
-            s.buttons("stop", new String[]{Lang.t("Batalkan")}, false, i -> stop = true);
-        } else s.buttons("use", new String[]{Lang.t(older ? "Pasang pembaruan" : used ? "Pasang ulang" : "Pakai mobil ini")}, !used || older, i -> take(c));
-        if (used && !older) s.note(Lang.t("Mobil ini sedang dipakai."));
-        s.heading(Lang.t("Sensor yang dipetakan"));
-        if (c.signals.isEmpty()) s.note(Lang.t("Belum ada. Yang umum, seperti kecepatan, putaran mesin, dan suhu, bisa dibaca lewat adaptor OBD-II."));
-        if (c.signals.isEmpty()) map(s);
-        for (int i = 0; i < c.signals.size(); i += 2) {
-            s.type(18, Theme.regular, s.t.ink, Paint.Align.LEFT);
-            float half = (s.right - s.left) / 2;
-            for (int k = 0; k < 2 && i + k < c.signals.size(); k++) s.c.drawText(s.fit(SensorPage.name(c.signals.get(i + k)), half - 16), s.left + k * half, s.y + 25, s.text);
-            s.y += 34;
-        }
+    /** Nothing in the list fits: the launcher's usual shape, and the sensors as the unit is read. */
+    private void none(Sheet s) {
+        s.row("usual", Icons.CAR, Lang.t("Pakai bentuk umum"), Lang.t("Sensor tetap dibaca seperti biasa"), null, () -> {
+            SharedPreferences p = panel.prefs;
+            SharedPreferences.Editor e = p.edit().remove(Prefs.CAR_SPEC).remove(Prefs.CAR).remove(Prefs.MODEL).remove(Prefs.MODEL_TURN);
+            if (p.getString(Prefs.CAR, "").startsWith(p.getString(Prefs.PROFILE, Garage.AUTO) + "@")) e.remove(Prefs.PROFILE);
+            e.commit();
+            panel.host.apply(SettingsView.MODEL | SettingsView.SOURCES | SettingsView.LOOK);
+            panel.show(SettingsView.CAR);
+        }, s.t.ink);
+        map(s);
+        s.row("share", Icons.PEOPLE, Lang.t("Bagikan mobilku"), null, () -> panel.into("catalog/share", Lang.t("Bagikan mobilku")));
     }
 
     private void take(Showroom.Car c) {
@@ -181,8 +192,11 @@ final class ShowroomPage {
             panel.post(() -> {
                 fetching = null;
                 panel.taken();
+                if (ok) {
+                    panel.host.apply(SettingsView.MODEL | SettingsView.SOURCES | SettingsView.LOOK);
+                    panel.show(SettingsView.SENSORS); // the next thing to look at: what this car says
+                }
                 if (said != null) panel.say(said);
-                if (ok) panel.host.apply(SettingsView.MODEL | SettingsView.SOURCES | SettingsView.LOOK);
                 panel.body.invalidate();
             });
         }, "car").start();

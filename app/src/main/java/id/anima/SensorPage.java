@@ -66,7 +66,17 @@ final class SensorPage {
         return lab;
     }
 
+    /** The signals that nearly every car has: what is missing of these is worth mapping. */
+    private static final String[] COMMON = {"gear", "reverse", "speed", "rpm", "steering", "brake", "door_fl", "door_fr", "door_rl", "door_rr", "trunk", "turn_left", "turn_right", "lamps_small", "lamps_low", "fuel", "coolant", "outside", "volts"};
+    /** 0: what is not heard, 1: what is; -1: whichever has something to do. */
+    private int tab = -1;
+    /** The guide was opened for one signal, so one step back leaves it. */
+    private boolean direct;
+    private boolean forgetting;
+
     void closed() {
+        tab = -1;
+        direct = forgetting = false;
         if (lab == null) return;
         lab.quit();
         lab = null;
@@ -76,7 +86,8 @@ final class SensorPage {
 
     /** One step back within the guide. */
     boolean back() {
-        if (signal == null) {
+        forgetting = false;
+        if (signal == null || direct && !results && (lab == null || lab.tried == null)) {
             closed();
             return false;
         }
@@ -92,9 +103,15 @@ final class SensorPage {
 
     void draw(Sheet s, String inner) {
         if (inner == null) {
-            if (lab != null && !lab.records()) closed();
-            sources(s);
-        } else if (inner.equals("signals")) signals(s);
+            if (lab != null && !lab.records()) {
+                lab.quit();
+                lab = null;
+                signal = null;
+                direct = recording = results = kept = false;
+            }
+            overview(s);
+        } else if (inner.equals("help")) help(s);
+        else if (inner.equals("profile")) panel.profiles(s);
         else if (inner.equals("raw")) raw(s);
         else if (inner.equals("scan")) scan(s);
         else if (inner.equals("address")) addresses(s);
@@ -118,26 +135,57 @@ final class SensorPage {
         }
     }
 
-    private void sources(Sheet s) {
-        s.value(Lang.t("Head unit"), HeadUnit.name(context), s.t.ink);
-        s.gap(6);
-        CarSignals all = panel.host.signals();
+    private boolean heard(String id) {
+        Signal k = Signal.of(id);
+        Extra e = k == null ? Extra.of(id) : null;
+        return (k != null || e != null) && panel.host.signals().from(k != null ? k.ordinal() : Signal.COUNT + e.slot) != null;
+    }
+
+    /** First what is heard and what is not; all about where it comes from is one step further. */
+    private void overview(Sheet s) {
+        int got = 0, not = 0;
+        for (String id : COMMON) if (heard(id)) got++;
+        else if (Switch.on(id)) not++;
+        s.row("unit", Icons.UNIT, Lang.f("Head unit %s", HeadUnit.name(context)), Lang.f("%s terbaca · %s belum", got, not), null, null, s.t.ink);
         boolean logs = false;
+        for (Source o : panel.host.signals().sources) logs |= o.what.type.equals("log") && !LogSource.allowed(context);
+        if (logs) permission(s);
+        s.gap(6);
+        int shown = tab >= 0 ? tab : not > 0 ? 0 : 1;
+        s.choice("tab", null, new String[]{Lang.t("Belum terbaca"), Lang.t("Terbaca")}, shown, i -> tab = i);
+        s.gap(6);
+        if (shown == 0) {
+            for (String id : COMMON) if (!heard(id) && Switch.on(id) && (Signal.of(id) != null || Extra.of(id) != null)) s.row("miss" + id, -1, name(id), null, Lang.t("Petakan"), () -> {
+                panel.into("lab", Lang.t("Petakan sensor"));
+                direct = true;
+                begin(id);
+            }, s.t.ink);
+            if (not == 0) s.note(Lang.t("Semua yang umum sudah terbaca."));
+            s.row("others", Icons.LOCATE, Lang.t("Sensor lainnya"), null, () -> panel.into("lab", Lang.t("Petakan sensor")));
+        } else signals(s);
+        s.gap(10);
+        s.row("help", Icons.INFO, Lang.t("Sensor tidak terbaca?"), Lang.t("Adaptor, komputer, cara baca"), null, () -> panel.into("help", Lang.t("Sensor tidak terbaca?")), s.t.ink);
+        panel.body.postInvalidateDelayed(300);
+    }
+
+    private void permission(Sheet s) {
+        s.note(Lang.t("Log sistem butuh izin READ_LOGS. Anima bisa memberikannya sendiri lewat ADB head unit ini, atau jalankan dari komputer: adb shell pm grant id.anima android.permission.READ_LOGS"));
+        s.buttons("grant", new String[]{Lang.t("Beri izin baca log")}, true, i -> grant());
+    }
+
+    private void help(Sheet s) {
+        String how = panel.text(Prefs.PROFILE, Garage.AUTO);
+        s.row("how", Icons.UNIT, Lang.t("Cara baca"), how.equals(Garage.AUTO) ? Lang.t("Otomatis") : how, () -> panel.into("profile", Lang.t("Cara baca")));
+        s.heading(Lang.t("Sumber sinyal"));
+        CarSignals all = panel.host.signals();
         for (Source o : all.sources) {
             String says = o.state == Source.SPEAKS ? "Terbaca" : o.state == Source.BLOCKED ? "Perlu izin" : o.state == Source.FAILED ? "Gagal" : "Menunggu";
-            logs |= o.what.type.equals("log") && !LogSource.allowed(context);
             s.row("src" + o.number, Icons.WAVE, Lang.t(source(o.what.type)), o.about == null ? o.what.id : o.what.id + " · " + o.about, Lang.t(says), null, o.state == Source.SPEAKS ? s.t.ink : s.t.second);
         }
-        if (all.sources.isEmpty()) s.note(Lang.t("Belum ada sumber sinyal. Pilih profil mobil, sambungkan OBD-II, atau cari di log sistem."));
-        if (logs) {
-            s.note(Lang.t("Log sistem butuh izin READ_LOGS. Anima bisa memberikannya sendiri lewat ADB head unit ini, atau jalankan dari komputer: adb shell pm grant id.anima android.permission.READ_LOGS"));
-            s.buttons("grant", new String[]{Lang.t("Beri izin baca log")}, true, i -> grant());
-        }
+        if (all.sources.isEmpty()) s.note(Lang.t("Belum ada sumber sinyal. Pilih cara baca, sambungkan OBD-II, atau cari di log sistem."));
         s.heading(Lang.t("Memetakan sensor"));
         s.row("adb", Icons.CHIP, Lang.t("Lewat ADB dari komputer"), Lang.t("Disarankan. Semua yang didengar head unit terbaca sekaligus, dan AI bisa ikut membantu."), null, () -> panel.into("adb", Lang.t("Petakan lewat ADB")), s.t.ink);
         s.row("lab", Icons.LOCATE, Lang.t("Di sini bersama pemandu"), Lang.t("Cadangan tanpa komputer: gerakkan sesuatu di mobil, lalu pastikan hasilnya."), null, () -> panel.into("lab", Lang.t("Petakan sensor")), s.t.ink);
-        s.gap(8);
-        s.row("signals", Icons.CHIP, Lang.t("Semua yang terbaca sekarang"), null, () -> panel.into("signals", Lang.t("Yang terbaca sekarang")));
         s.row("raw", Icons.TALK, Lang.t("Pesan mentah dan rekaman"), null, () -> panel.into("raw", Lang.t("Pesan mentah")));
         s.row("scan", Icons.SEARCH, Lang.t("Cari CAN box di log sistem"), null, () -> {
             panel.into("scan", Lang.t("Cari di log sistem"));
@@ -157,7 +205,9 @@ final class SensorPage {
         }
         if (Garage.changes(context).optJSONArray("sources") != null) {
             s.gap(12);
-            s.row("forget", Icons.BIN, Lang.t("Hapus semua pemetaan buatanku"), null, null, () -> {
+            s.row("forget", Icons.BIN, Lang.t(forgetting ? "Ketuk lagi untuk menghapus pemetaan" : "Hapus semua pemetaan buatanku"), null, null, () -> {
+                forgetting = !forgetting;
+                if (forgetting) return;
                 JSONObject o = Garage.changes(context);
                 o.remove("sources");
                 Garage.change(context, o);
@@ -263,7 +313,6 @@ final class SensorPage {
             n++;
         }
         if (n == 0) s.note(Lang.t("Belum ada yang terbaca. Hidupkan kontak mobil dan periksa sumber sinyal."));
-        panel.body.postInvalidateDelayed(300);
     }
 
     private void flip(Sheet s, String id, String says) {

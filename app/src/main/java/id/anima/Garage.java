@@ -100,6 +100,22 @@ final class Garage {
         return id.equals(AUTO) ? HeadUnit.profile(c) : id;
     }
 
+    /**
+     * Earlier versions took the whole profile of a car of the catalog, also of one without a single signal, and so the head unit was not read any more.
+     * Such a choice is put right: the car stays, the signals are read as the unit asks.
+     */
+    static void mend(Context c) {
+        SharedPreferences p = Prefs.of(c);
+        String id = p.getString(Prefs.PROFILE, AUTO);
+        if (id.equals(AUTO) || p.contains(Prefs.CAR_SPEC) || !p.getString(Prefs.CAR, "").startsWith(id + "@")) return;
+        try {
+            if (!load(c, id).sources.isEmpty()) return;
+            p.edit().remove(Prefs.PROFILE).putString(Prefs.CAR_SPEC, Showroom.about(read(c, id)).toString()).commit();
+        } catch (IOException | JSONException e) {
+            Log.w(HomeActivity.TAG, id + ": " + e.getMessage());
+        }
+    }
+
     /** The profile that counts, with what the user has set on top of it. Always one, or the launcher could not open. */
     static Profile now(Context c) {
         SharedPreferences p = Prefs.of(c);
@@ -112,6 +128,8 @@ final class Garage {
         }
         try {
             if (out == null) out = new Profile(new JSONObject().put("id", "generic"));
+            String car = p.getString(Prefs.CAR_SPEC, null);
+            if (car != null) out = new Profile(Profile.merge(out.json, new JSONObject(car)));
             String mine = p.getString(Prefs.CHANGES, null);
             if (mine != null) out = new Profile(Profile.merge(out.json, new JSONObject(mine)));
         } catch (JSONException e) {

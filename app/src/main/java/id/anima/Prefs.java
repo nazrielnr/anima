@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /** The user's settings: how each is called where it is kept, and what it is as long as nobody has touched it. */
 final class Prefs {
     /** The car: which profile, what has been changed in it, the 3D model ("" the profile's own), its colour (0 the profile's), and whether a car is only played. */
-    static final String PROFILE = "profile", CHANGES = "changes", MODEL = "model", MODEL_TURN = "model_turn", PAINT = "paint", DEMO = "demo", GAUGES = "gauges", CAR = "car", READY = "ready";
+    static final String PROFILE = "profile", CHANGES = "changes", MODEL = "model", MODEL_TURN = "model_turn", PAINT = "paint", DEMO = "demo", GAUGES = "gauges", CAR = "car", CAR_SPEC = "car_spec", READY = "ready";
     /** What is connected beside the head unit's own sources: "off", or how. */
     static final String OBD = "obd", OBD_ADDRESS = "obd_address", OBD_NAME = "obd_name", OBD_HOST = "obd_host", OBD_PORT = "obd_port", NET = "net", NET_HOST = "net_host", NET_PORT = "net_port";
     /** Looks: auto (lamps and clock), lamps, clock, system, day or night; from and until which hour it is dark; the colour of what can be done; how large everything is. */
