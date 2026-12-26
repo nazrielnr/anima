@@ -828,5 +828,21 @@
   "Semua tahun": "All years",
   "Merek lain": "Other makes",
   "Custom": "Custom",
-  "Dipetakan sendiri": "Mapped by yourself"
+  "Dipetakan sendiri": "Mapped by yourself",
+  "Sumber": "Source",
+  "Anima %s tersedia": "Anima %s is available",
+  "Belum bisa memeriksa pembaruan": "Cannot check for updates",
+  "Gagal memasang: %s": "Could not install: %s",
+  "Izinkan Anima memasang aplikasi, lalu ketuk Unduh dan pasang sekali lagi.": "Allow Anima to install apps, then tap Download and install once more.",
+  "Ketuk untuk memeriksa lagi": "Tap to check again",
+  "Lihat yang berubah dan pasang": "See what changed and install",
+  "Memeriksa pembaruan…": "Checking for updates…",
+  "Pembaruan": "Update",
+  "Sudah versi terbaru": "This is the latest version",
+  "Tanda tangannya berbeda dari yang terpasang. Hapus Anima, lalu pasang dari halaman rilis.": "It is signed differently from the installed one. Remove Anima, then install it from the releases page.",
+  "Terbaru": "Latest",
+  "Terpasang": "Installed",
+  "Tidak ada catatan perubahan.": "No notes on what changed.",
+  "Unduh dan pasang": "Download and install",
+  "Yang berubah": "What changed"
 }

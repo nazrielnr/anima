@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the changelog is made from the history
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -53,6 +55,22 @@ jobs:
           done
           cp "out/anima-$VERSION_NAME-universal.apk" out/anima-universal.apk
           (cd out && sha256sum *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      # What Anima shows on the head unit under About before it updates itself; it can be edited on GitHub afterwards.
+      - name: Changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          before=$(git describe --tags --abbrev=0 --match "v*" "$TAG^" 2>/dev/null || true)
+          {
+            if [ -n "$before" ]; then
+              git log --no-merges --pretty='- %s' "$before..$TAG"
+              echo
+              echo "**Full Changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$before...$TAG"
+            else
+              git log --no-merges --pretty='- %s' -n 20 "$TAG"
+            fi
+          } > "$RUNNER_TEMP/changelog.md"
+          cat "$RUNNER_TEMP/changelog.md"
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,7 +78,7 @@ jobs:
         run: |
           before=""
           case "$TAG" in *-*) before="--prerelease";; esac
-          gh release create "$TAG" out/* --title "Anima ${TAG#v}" --generate-notes $before
+          gh release create "$TAG" out/* --title "Anima ${TAG#v}" --notes-file "$RUNNER_TEMP/changelog.md" $before
       - name: Take the key away
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"

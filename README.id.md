@@ -28,6 +28,7 @@
 2. Salin ke stik USB lalu buka dari pengelola berkas head unit, atau pasang dari komputer: `adb install -r anima-universal.apk`
 3. Buka Anima. Ia menanyakan mobil, sisi setir, dan negaramu.
 4. Kalau cocok, jadikan layar utama di *Setelan → Aplikasi*. Bila suatu saat Anima gagal terbuka tiga kali berturut-turut, launcher bawaan head unit kembali dengan sendirinya.
+5. Versi baru datang dari rilis yang sama: *Setelan → Tentang* memberi tahu kalau ada, menampilkan yang berubah, lalu memasangnya.
 
 Untuk melihat-lihat tanpa mobil, nyalakan *Mode demo* di *Setelan → Mobil*.
 

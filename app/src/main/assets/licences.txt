@@ -1,5 +1,6 @@
 ANIMA
-Copyright 2026 Anima contributors. Apache License 2.0, see below.
+Copyright 2026 nazrielnr and the Anima contributors. Apache License 2.0, see below.
+https://github.com/nazrielnr/anima
 Mappings of cars in the catalog: CC0 1.0.
 
 MAPS AND DATA

@@ -6,6 +6,14 @@ For whoever looks after the repository. A tag such as `v1.2.0` makes a release: 
 
 Android accepts an update only if it is signed with the same key as the version before. **Keep the key and its passwords somewhere safe**: whoever loses them can never update an installed Anima again, and whoever finds them can pass off an app of their own as an update.
 
+On Windows, one script does all of it: it makes the key as `anima.jks` in your user folder, asks you for a password and hands both to GitHub.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\release_key.ps1
+```
+
+By hand:
+
 ```sh
 keytool -genkeypair -v -keystore anima.jks -alias anima -keyalg RSA -keysize 4096 -validity 10000
 ```
@@ -31,9 +39,9 @@ Without `KEYSTORE_BASE64` the workflow stops: a release signed with a key of the
    git push origin v1.2.0
    ```
 
-3. Read through the notes that GitHub has written from the pull requests.
+3. Read through the notes of the release, one line for each commit since the last tag, and edit them on GitHub if need be: Anima shows them on the head unit before it updates itself.
 
-`v1.2.0-beta1` makes a pre-release. The number that Android compares comes from the tag: `1.2.3` is `10203`, so each part stays below 100.
+`v1.2.0-beta1` makes a pre-release, which installed launchers do not offer as an update. The number that Android compares comes from the tag: `1.2.3` is `10203`, so each part stays below 100.
 
 | File | For |
 |---|---|

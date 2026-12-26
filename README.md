@@ -28,6 +28,7 @@
 2. Copy it to a USB stick and open it in the unit's file manager, or install it from a computer: `adb install -r anima-universal.apk`
 3. Open Anima. It asks for your car, the side of the wheel and the country.
 4. If you like it, make it the home screen under *Settings → Apps*. Should it ever fail to open three times in a row, the unit's own launcher comes back by itself.
+5. New versions come from the same releases: *Settings → About* says when there is one, shows what changed and installs it.
 
 To look around without a car, switch on *Demo mode* under *Settings → Car*.
 

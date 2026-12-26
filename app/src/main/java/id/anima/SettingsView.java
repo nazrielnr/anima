@@ -65,6 +65,7 @@ final class SettingsView extends SidePanel {
     private final ShowroomPage showroom;
     private final CountryPage countries;
     private final CameraPage cameras;
+    private final UpdatePage updates;
     private final ButtonsPage buttons;
     private String note;
 
@@ -78,6 +79,7 @@ final class SettingsView extends SidePanel {
         showroom = new ShowroomPage(this);
         countries = new CountryPage(this);
         cameras = new CameraPage(this);
+        updates = new UpdatePage(this);
         buttons = new ButtonsPage(this);
     }
 
@@ -776,6 +778,10 @@ final class SettingsView extends SidePanel {
 
     private void about(Sheet s) {
         Context c = getContext();
+        if ("update".equals(inner)) {
+            updates.draw(s);
+            return;
+        }
         if ("licences".equals(inner)) {
             if (licences == null) try (java.io.InputStream in = c.getAssets().open("licences.txt")) {
                 licences = Garage.text(in);
@@ -785,11 +791,13 @@ final class SettingsView extends SidePanel {
             s.pages(licences);
             return;
         }
+        s.value(Lang.t("Sumber"), "github.com/nazrielnr/anima", theme.ink); // not BuildConfig.REPO, which is a fork's own
         s.value(Lang.t("Versi"), BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")", theme.ink);
         s.value(Lang.t("Head unit"), HeadUnit.name(c), theme.ink);
         s.value(Lang.t("Perangkat"), HeadUnit.about(), theme.ink);
         s.value(Lang.t("Layar"), Math.round(getWidth() * Theme.scale) + "×" + Math.round(getHeight() * Theme.scale), theme.ink);
         s.gap(12);
+        updates.row(s);
         s.note(Lang.t("Anima adalah perangkat lunak bebas berlisensi Apache 2.0. Anima membaca sinyal mobil dan tidak pernah menulis ke CAN bus. Hanya tombol AC yang bisa meminta sesuatu ke head unit, dan itu mati sampai kamu izinkan."));
         s.row("licences", Icons.INFO, Lang.t("Lisensi dan sumber data"), null, () -> into("licences", Lang.t("Lisensi")));
         s.row("reset", Icons.BIN, Lang.t(sure ? "Ketuk lagi untuk menghapus semua setelan" : "Kembalikan semua setelan"), null, null, () -> {
